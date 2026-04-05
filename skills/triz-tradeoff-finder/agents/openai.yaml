@@ -1,0 +1,8 @@
+interface:
+  display_name: "Tradeoff Scan"
+  short_description: "Surface contradictions before committing to a direction."
+  brand_color: "#B91C1C"
+  default_prompt: "Use $triz-tradeoff-finder to surface the main contradictions and turn them into a tradeoff canvas."
+
+policy:
+  allow_implicit_invocation: true

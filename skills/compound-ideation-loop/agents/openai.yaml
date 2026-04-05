@@ -1,0 +1,8 @@
+interface:
+  display_name: "CI Loop"
+  short_description: "Route a phenomenon through structure, exploration, pressure, and decision."
+  brand_color: "#1F6FEB"
+  default_prompt: "Use $compound-ideation-loop to structure this phenomenon, explore the space, pressure the shortlist, and leave a small set of testable bets."
+
+policy:
+  allow_implicit_invocation: true

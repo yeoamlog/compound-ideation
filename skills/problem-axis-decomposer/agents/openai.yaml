@@ -1,0 +1,8 @@
+interface:
+  display_name: "Problem Axis"
+  short_description: "Split one problem into useful comparison dimensions."
+  brand_color: "#7C3AED"
+  default_prompt: "Use $problem-axis-decomposer to split this problem into actor, moment, resource, and control axes."
+
+policy:
+  allow_implicit_invocation: true

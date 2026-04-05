@@ -1,0 +1,8 @@
+interface:
+  display_name: "Idea Intake"
+  short_description: "Sharpen a vague request into a usable brief."
+  brand_color: "#EA580C"
+  default_prompt: "Use $ideation-intake to turn this vague request into a brief with constraints, tradeoffs, and evaluation axes."
+
+policy:
+  allow_implicit_invocation: true

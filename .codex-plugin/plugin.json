@@ -1,0 +1,40 @@
+{
+  "name": "compound-ideation",
+  "version": "0.3.0",
+  "description": "Modular Codex-native ideation skills for structuring, exploring, pressure-testing, and narrowing phenomena into usable next outputs.",
+  "author": {
+    "name": "jhyuck",
+    "email": "jerrykbayes0814@gmail.com",
+    "url": "https://github.com/yeoamlog"
+  },
+  "homepage": "https://github.com/yeoamlog/Classick",
+  "repository": "https://github.com/yeoamlog/Classick",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "skills",
+    "ideation",
+    "compound-engineering",
+    "triz"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Compound Ideation",
+    "shortDescription": "Public front door from messy problem to structure, ideas, or a shortlist.",
+    "longDescription": "A Codex-native local plugin for turning a messy phenomenon, problem, or note pile into the right next shape: structured keywords, concrete bullet ideas, or a small decision-ready shortlist. Normal users can just ask for compound-ideation; stage names like axis, tradeoff, and synth are optional advanced controls.",
+    "developerName": "jhyuck",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/yeoamlog/Classick",
+    "defaultPrompt": [
+      "Ideate on this problem and first structure it into actors, tensions, and unknowns.",
+      "Use compound-ideation to turn this note pile into concrete bullet ideas.",
+      "Think through this phenomenon and leave me with a small shortlist of what to test next.",
+      "Use synth deep to add strongest objections and decision triggers to this shortlist.",
+      "Run a TRIZ-style contradiction scan."
+    ]
+  }
+}

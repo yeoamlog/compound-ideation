@@ -1,0 +1,8 @@
+interface:
+  display_name: "Hypothesis Synth"
+  short_description: "Compress clusters and tradeoffs into a small decision-ready shortlist."
+  brand_color: "#0F766E"
+  default_prompt: "Use $compound-synthesis to compress these clusters, tradeoffs, and hooks into a small number of hypotheses with failure signals."
+
+policy:
+  allow_implicit_invocation: true

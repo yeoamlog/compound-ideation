@@ -21,6 +21,27 @@ Instead of stopping at brainstorming, it pushes work through:
 - use `synth` when you already have clusters, tradeoffs, or a shortlist and want compression
 - use `axis` only when you want stage-level control and the problem still feels flat
 
+## Install In Codex
+
+From this repo root:
+
+```bash
+bash scripts/install_to_codex.sh
+```
+
+Then restart your Codex session so skill discovery refreshes.
+
+After restart, you can call it with:
+
+- `$compound-ideation`
+- or natural prompts like `ideate로 이 문제를 먼저 구조화해줘.`
+
+If you want to remove the links later:
+
+```bash
+bash scripts/uninstall_from_codex.sh
+```
+
 ## Agent Reality
 
 - `scripts/run-loop.sh` is the real deterministic execution path today

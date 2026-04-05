@@ -12,6 +12,8 @@ HELP_SCRIPT = PLUGIN_ROOT / "scripts" / "skill-help.sh"
 START_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "start-session.sh"
 EXPORT_SCRIPT = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
 RUN_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "run-session.sh"
+INSTALL_SCRIPT = PLUGIN_ROOT / "scripts" / "install_to_codex.sh"
+UNINSTALL_SCRIPT = PLUGIN_ROOT / "scripts" / "uninstall_from_codex.sh"
 LICENSE_FILE = PLUGIN_ROOT / "LICENSE"
 PLUGIN_GITIGNORE = PLUGIN_ROOT / ".gitignore"
 PUBLIC_RELEASE_CHECKLIST = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
@@ -116,6 +118,8 @@ class ProductizationTests(unittest.TestCase):
         self.assertTrue(LICENSE_FILE.exists())
         self.assertTrue(EXPORT_SCRIPT.exists())
         self.assertTrue(RUN_SESSION_SCRIPT.exists())
+        self.assertTrue(INSTALL_SCRIPT.exists())
+        self.assertTrue(UNINSTALL_SCRIPT.exists())
         self.assertTrue(PLUGIN_GITIGNORE.exists())
         self.assertTrue(PUBLIC_RELEASE_CHECKLIST.exists())
         if IN_MONOREPO_LAYOUT:
@@ -147,6 +151,10 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("what phenomenon or problem", PLUGIN_README.read_text())
         self.assertIn("real deterministic execution path today", PLUGIN_README.read_text())
         self.assertIn("License: [MIT](LICENSE)", PLUGIN_README.read_text())
+        self.assertIn("## Install In Codex", PLUGIN_README.read_text())
+        self.assertIn("install_to_codex.sh", PLUGIN_README.read_text())
+        self.assertIn("uninstall_from_codex.sh", PLUGIN_README.read_text())
+        self.assertIn("$compound-ideation", PLUGIN_README.read_text())
         self.assertIn("run-loop-strip.svg", PLUGIN_README.read_text())
         self.assertIn("prompt-recipes.md", PLUGIN_README.read_text())
         self.assertIn("terminal-transcript.md", PLUGIN_README.read_text())

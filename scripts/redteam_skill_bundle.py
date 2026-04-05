@@ -106,6 +106,12 @@ def main() -> None:
             failures.append("plugin README.md is missing the visual proof-of-use strip")
         if "License: [MIT](LICENSE)" not in plugin_readme_text:
             failures.append("plugin README.md is missing the MIT license link")
+        if "## Install In Codex" not in plugin_readme_text or "install_to_codex.sh" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the Codex install guide")
+        if "uninstall_from_codex.sh" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the Codex uninstall note")
+        if "$compound-ideation" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the explicit installed skill callout")
         if "PUBLIC_RELEASE_CHECKLIST.md" not in plugin_readme_text:
             failures.append("plugin README.md is missing the public release checklist link")
         if "/Users/jhyuck/Classick/" in plugin_readme_text:

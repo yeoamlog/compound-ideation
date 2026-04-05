@@ -25,6 +25,10 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, capture_output=True, text=True, check=False, env=env)
 
 
+def in_monorepo_layout() -> bool:
+    return PLUGIN_ROOT.parent.name == "plugins"
+
+
 def main() -> None:
     failures: list[str] = []
     warnings: list[str] = []
@@ -33,7 +37,8 @@ def main() -> None:
     plugin_json = json.loads(plugin_json_path.read_text())
     license_path = PLUGIN_ROOT / "LICENSE"
     export_script = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
-    root_readme = PLUGIN_ROOT.parent.parent / "README.md"
+    run_session_script = PLUGIN_ROOT / "scripts" / "run-session.sh"
+    root_readme = PLUGIN_ROOT.parent.parent / "README.md" if in_monorepo_layout() else PLUGIN_ROOT / "README.md"
     plugin_readme = PLUGIN_ROOT / "README.md"
     plugin_gitignore = PLUGIN_ROOT / ".gitignore"
     public_release_checklist = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
@@ -59,9 +64,11 @@ def main() -> None:
             failures.append("plugin LICENSE file does not contain the expected MIT text")
     if not export_script.exists():
         failures.append("export-public-repo.sh is missing")
-    if not root_readme.exists():
+    if not run_session_script.exists():
+        failures.append("run-session.sh is missing")
+    if in_monorepo_layout() and not root_readme.exists():
         failures.append("repo root README.md is missing")
-    else:
+    elif in_monorepo_layout():
         root_readme_text = root_readme.read_text()
         if "compound-ideation" not in root_readme_text:
             failures.append("repo root README.md does not expose the plugin landing surface")
@@ -79,8 +86,8 @@ def main() -> None:
         failures.append("plugin README.md is missing")
     else:
         plugin_readme_text = plugin_readme.read_text()
-        if "ci-loop" not in plugin_readme_text or "run-loop.sh" not in plugin_readme_text:
-            failures.append("plugin README.md is missing ci-loop or run-loop guidance")
+        if "ci-loop" not in plugin_readme_text or "run-session.sh" not in plugin_readme_text:
+            failures.append("plugin README.md is missing ci-loop or run-session guidance")
         if "ideate" not in plugin_readme_text:
             failures.append("plugin README.md is missing the ideate shorthand")
         if "If you only want one public trigger" not in plugin_readme_text:
@@ -131,7 +138,7 @@ def main() -> None:
         failures.append("showcase visual strip is missing")
     else:
         visual_strip_text = visual_strip_path.read_text()
-        if "<svg" not in visual_strip_text or "ci-loop" not in visual_strip_text:
+        if "<svg" not in visual_strip_text or "compound-ideation" not in visual_strip_text:
             failures.append("showcase visual strip does not look like the expected proof-of-use asset")
     if not transcript_path.exists():
         failures.append("showcase terminal transcript is missing")
@@ -177,6 +184,8 @@ def main() -> None:
     help_result = run(["bash", str(PLUGIN_ROOT / "scripts" / "skill-help.sh"), "loop"])
     if help_result.returncode != 0 or "ci-loop" not in help_result.stdout:
         failures.append("skill-help loop output is missing ci-loop guidance")
+    if "scripts/run-session.sh" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the shorter session command")
     if "09-idea-bank.md" not in help_result.stdout or "18-tradeoff-seeds.md" not in help_result.stdout:
         failures.append("skill-help loop output is missing the current session input contract")
     front_door_help_result = run(["bash", str(PLUGIN_ROOT / "scripts" / "skill-help.sh"), "compound-ideation"])

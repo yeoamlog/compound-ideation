@@ -40,7 +40,8 @@ print_list() {
   printf '%s\n' '- scripts/skill-help.sh axis'
   printf '%s\n' '- scripts/skill-help.sh synth'
   printf '%s\n' '- scripts/start-session.sh my-session'
-  printf '%s\n' '- scripts/run-loop.sh --brief <brief.md> --ideas <ideas.md> --tradeoff-seeds <tradeoffs.md>'
+  printf '%s\n' '- scripts/run-session.sh /path/to/session --budget low --synth-mode deep'
+  printf '%s\n' '- scripts/run-loop.sh --brief <brief.md> --ideas <ideas.md> --tradeoff-seeds <tradeoffs.md>  # advanced'
 }
 
 print_front_door() {

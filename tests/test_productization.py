@@ -6,14 +6,16 @@ from pathlib import Path
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+IN_MONOREPO_LAYOUT = PLUGIN_ROOT.parent.name == "plugins"
 REDTEAM_SCRIPT = PLUGIN_ROOT / "scripts" / "redteam_skill_bundle.py"
 HELP_SCRIPT = PLUGIN_ROOT / "scripts" / "skill-help.sh"
 START_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "start-session.sh"
 EXPORT_SCRIPT = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
+RUN_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "run-session.sh"
 LICENSE_FILE = PLUGIN_ROOT / "LICENSE"
 PLUGIN_GITIGNORE = PLUGIN_ROOT / ".gitignore"
 PUBLIC_RELEASE_CHECKLIST = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
-ROOT_README = PLUGIN_ROOT.parent.parent / "README.md"
+ROOT_README = (PLUGIN_ROOT.parent.parent / "README.md") if IN_MONOREPO_LAYOUT else (PLUGIN_ROOT / "README.md")
 PLUGIN_README = PLUGIN_ROOT / "README.md"
 SHOWCASE_PACKET = PLUGIN_ROOT / "examples" / "showcase" / "weekly-review" / "30-compound-packet.md"
 VISUAL_STRIP = PLUGIN_ROOT / "examples" / "showcase" / "weekly-review" / "run-loop-strip.svg"
@@ -34,6 +36,7 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("compound-ideation: public front door", result.stdout)
         self.assertIn("ideate: short public front door", result.stdout)
         self.assertIn("ci-loop / loop", result.stdout)
+        self.assertIn("scripts/run-session.sh", result.stdout)
         self.assertIn("scripts/run-loop.sh", result.stdout)
         self.assertIn("agents/*.md = optional role prompts", result.stdout)
         self.assertIn("synth deep", result.stdout)
@@ -71,6 +74,27 @@ class ProductizationTests(unittest.TestCase):
             self.assertFalse((session_dir / "11-assumption-log.md").exists())
             self.assertFalse((session_dir / "20-tradeoff-canvas.md").exists())
             self.assertIn("Generated outputs will appear as:", result.stdout)
+            self.assertIn("scripts/run-session.sh . --budget low --synth-mode deep", result.stdout)
+
+    def test_run_session_wrapper_executes_current_contract(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+            result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--budget", "low"])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((session_dir / "30-compound-packet.md").exists())
+            self.assertIn("# Loop Run Complete", result.stdout)
 
     def test_export_script_creates_public_safe_tree(self) -> None:
         import tempfile
@@ -84,13 +108,18 @@ class ProductizationTests(unittest.TestCase):
             self.assertFalse((export_dir / "examples" / "sessions").exists())
             self.assertFalse(any(export_dir.glob("**/__pycache__")))
             self.assertIn("# Public Export Complete", result.stdout)
+            standalone_redteam = run_command(["python3", str(export_dir / "scripts" / "redteam_skill_bundle.py")])
+            self.assertEqual(standalone_redteam.returncode, 0, standalone_redteam.stdout + standalone_redteam.stderr)
+            self.assertIn("[PASS] skill bundle redteam checks passed", standalone_redteam.stdout)
 
     def test_readme_surfaces_exist(self) -> None:
         self.assertTrue(LICENSE_FILE.exists())
         self.assertTrue(EXPORT_SCRIPT.exists())
+        self.assertTrue(RUN_SESSION_SCRIPT.exists())
         self.assertTrue(PLUGIN_GITIGNORE.exists())
         self.assertTrue(PUBLIC_RELEASE_CHECKLIST.exists())
-        self.assertTrue(ROOT_README.exists())
+        if IN_MONOREPO_LAYOUT:
+            self.assertTrue(ROOT_README.exists())
         self.assertTrue(PLUGIN_README.exists())
         self.assertTrue(SHOWCASE_PACKET.exists())
         self.assertTrue(VISUAL_STRIP.exists())
@@ -98,13 +127,14 @@ class ProductizationTests(unittest.TestCase):
         self.assertTrue(BEFORE_AFTER.exists())
         self.assertTrue(CAST_FILE.exists())
         self.assertTrue(PROMPT_RECIPES.exists())
-        self.assertIn("compound-ideation", ROOT_README.read_text())
-        self.assertIn("say `ideate로 이 문제를 먼저 구조화해줘`", ROOT_README.read_text())
-        self.assertNotIn("classick-compound-ideation", ROOT_README.read_text())
-        self.assertNotIn("/Users/jhyuck/Classick/", ROOT_README.read_text())
-        self.assertIn("say `compound-ideation로 이 메모를 bullet ideas로 발산해줘`", ROOT_README.read_text())
-        self.assertIn("prompt-recipes.md", ROOT_README.read_text())
-        self.assertIn("terminal-transcript.md", ROOT_README.read_text())
+        if IN_MONOREPO_LAYOUT:
+            self.assertIn("compound-ideation", ROOT_README.read_text())
+            self.assertIn("say `ideate로 이 문제를 먼저 구조화해줘`", ROOT_README.read_text())
+            self.assertNotIn("classick-compound-ideation", ROOT_README.read_text())
+            self.assertNotIn("/Users/jhyuck/Classick/", ROOT_README.read_text())
+            self.assertIn("say `compound-ideation로 이 메모를 bullet ideas로 발산해줘`", ROOT_README.read_text())
+            self.assertIn("prompt-recipes.md", ROOT_README.read_text())
+            self.assertIn("terminal-transcript.md", ROOT_README.read_text())
         self.assertIn("MIT License", LICENSE_FILE.read_text())
         self.assertIn("Permission is hereby granted", LICENSE_FILE.read_text())
         self.assertIn("ci-loop", PLUGIN_README.read_text())
@@ -122,10 +152,12 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("terminal-transcript.md", PLUGIN_README.read_text())
         self.assertIn("PUBLIC_RELEASE_CHECKLIST.md", PLUGIN_README.read_text())
         self.assertIn("export-public-repo.sh", PLUGIN_README.read_text())
+        self.assertIn("run-session.sh", PLUGIN_README.read_text())
         self.assertIn("__pycache__/", PLUGIN_GITIGNORE.read_text())
         self.assertIn("examples/sessions/", PUBLIC_RELEASE_CHECKLIST.read_text())
         self.assertIn("Do Not Copy", PUBLIC_RELEASE_CHECKLIST.read_text())
         self.assertIn("export-public-repo.sh", PUBLIC_RELEASE_CHECKLIST.read_text())
+        self.assertIn("run-session.sh", PUBLIC_RELEASE_CHECKLIST.read_text())
         self.assertIn("## Applied Techniques", SHOWCASE_PACKET.read_text())
         self.assertIn("## Hypotheses To Test", SHOWCASE_PACKET.read_text())
         self.assertLess(
@@ -135,7 +167,8 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("Run the smallest useful version", SHOWCASE_PACKET.read_text())
         self.assertNotIn("Prototype the thinnest version", SHOWCASE_PACKET.read_text())
         self.assertIn("<svg", VISUAL_STRIP.read_text())
-        self.assertIn("ci-loop", VISUAL_STRIP.read_text())
+        self.assertIn("compound-ideation", VISUAL_STRIP.read_text())
+        self.assertIn("Open the packet and start with H1", VISUAL_STRIP.read_text())
         self.assertIn("## 2. Run The Deterministic Loop", TRANSCRIPT.read_text())
         self.assertIn("## The Useful Compression", BEFORE_AFTER.read_text())
         self.assertIn('"version": 2', CAST_FILE.read_text())

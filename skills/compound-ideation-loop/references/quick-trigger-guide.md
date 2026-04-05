@@ -61,6 +61,7 @@ When the user does not name a stage:
 - In terminal: `scripts/skill-help.sh compound-ideation`
 - In terminal: `scripts/skill-help.sh loop`
 - To start a real working session: `scripts/start-session.sh <session-name>`
+- To run the shortest deterministic pass for a session: `scripts/run-session.sh /path/to/session --budget low --synth-mode deep`
 - Session inputs today: `00-brief.md`, `09-idea-bank.md`, `18-tradeoff-seeds.md`
 - Loop outputs today: `05-axis-map.md`, `06-assumption-inversions.md`, `07-anomaly-seeds.md`, `08-lens-grid.md`, `10-clusters.md`, `15-specificity.md`, `20-tradeoffs.md`, `30-compound-packet.md`
 
@@ -74,7 +75,8 @@ When the request is too thin, ask only these:
 
 ## How Agents Work Today
 
-- The real execution path today is `scripts/run-loop.sh`.
+- The shortest deterministic session command today is `scripts/run-session.sh`.
+- The lower-level execution path underneath it is `scripts/run-loop.sh`.
 - The files under `agents/` are optional role prompts, not an auto-run multi-agent engine.
 - That means `ci-loop` does not automatically spawn `axis-mapper`, `tradeoff-analyst`, or `synthesis-editor`.
 - Use those agent files only when you explicitly want a second pass or a manual parallel pass.

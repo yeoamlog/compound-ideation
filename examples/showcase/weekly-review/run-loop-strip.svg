@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" role="img" aria-labelledby="title desc">
-  <title id="title">CI Loop proof of use</title>
-  <desc id="desc">A static visual strip showing ci-loop help, one-command run, and the final two-hypothesis packet.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title desc">
+  <title id="title">Compound Ideation quick start</title>
+  <desc id="desc">A simple three-step overview: ask in natural language, optionally run one command, then read the packet.</desc>
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#f7f5ef"/>
@@ -11,82 +11,54 @@
     </filter>
   </defs>
 
-  <rect width="1280" height="820" fill="url(#bg)"/>
+  <rect width="1280" height="860" fill="url(#bg)"/>
 
-  <text x="80" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="#1f2937">
+  <text x="80" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="#1f2937">
     compound-ideation
   </text>
-  <text x="80" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#4b5563">
-    structure -> explore -> pressure -> small decision-ready shortlist
+  <text x="80" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#4b5563">
+    structure -&gt; explore -&gt; pressure -&gt; decision
+  </text>
+  <text x="80" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#6b7280">
+    README summary: start in natural language, run one command only if you want files, then open the packet.
   </text>
 
-  <rect x="80" y="170" rx="24" ry="24" width="1120" height="220" fill="#101826" filter="url(#shadow)"/>
-  <circle cx="118" cy="202" r="8" fill="#fb7185"/>
-  <circle cx="142" cy="202" r="8" fill="#f59e0b"/>
-  <circle cx="166" cy="202" r="8" fill="#34d399"/>
-  <text x="198" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#cbd5e1">
-    1. quick handles
+  <rect x="80" y="200" rx="22" ry="22" width="1120" height="160" fill="#101826" filter="url(#shadow)"/>
+  <text x="116" y="248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#cbd5e1">
+    1. Ask naturally
   </text>
-  <text x="112" y="258" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" fill="#e5e7eb">
-    $ bash scripts/skill-help.sh loop
+  <text x="116" y="296" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" fill="#e5e7eb">
+    ideate로 이 문제를 먼저 구조화해줘.
   </text>
-  <text x="112" y="302" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#93c5fd">
-    - ci-loop = general orchestrator
-  </text>
-  <text x="112" y="336" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#93c5fd">
-    - axis = comparison dimensions
-  </text>
-  <text x="112" y="370" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#93c5fd">
-    - synth = a small shortlist, cheap tests, failure signals
+  <text x="116" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#93c5fd">
+    Output shape can be structure, bullet ideas, or a shortlist to test.
   </text>
 
-  <rect x="80" y="430" rx="24" ry="24" width="540" height="290" fill="#101826" filter="url(#shadow)"/>
-  <circle cx="118" cy="462" r="8" fill="#fb7185"/>
-  <circle cx="142" cy="462" r="8" fill="#f59e0b"/>
-  <circle cx="166" cy="462" r="8" fill="#34d399"/>
-  <text x="198" y="468" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#cbd5e1">
-    2. one command
+  <rect x="80" y="390" rx="22" ry="22" width="1120" height="200" fill="#101826" filter="url(#shadow)"/>
+  <text x="116" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#cbd5e1">
+    2. Run one command only if you want deterministic files
   </text>
-  <text x="112" y="518" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
-    $ bash scripts/run-loop.sh --brief brief.md
+  <text x="116" y="486" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
+    bash scripts/run-loop.sh \
   </text>
-  <text x="112" y="550" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
-      --ideas ideas.md --tradeoff-seeds raw-tradeoffs.md
+  <text x="146" y="518" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
+    --brief 00-brief.md --ideas 09-idea-bank.md \
   </text>
-  <text x="112" y="582" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
-      --out-dir weekly-review --budget low
+  <text x="146" y="550" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#e5e7eb">
+    --tradeoff-seeds 18-tradeoff-seeds.md --out-dir . --budget low
   </text>
-  <text x="112" y="632" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#86efac">
-    # Loop Run Complete
-  </text>
-  <text x="112" y="666" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#cbd5e1">
-    axis-map, clusters, tradeoffs, packet emitted
+  <text x="116" y="586" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#86efac">
+    emits: axis map, clusters, specificity, tradeoffs, and the final packet
   </text>
 
-  <rect x="660" y="430" rx="24" ry="24" width="540" height="290" fill="#fffdf8" stroke="#d6d3c7" stroke-width="2" filter="url(#shadow)"/>
-  <text x="694" y="478" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#111827">
-    3. decision-ready packet
+  <rect x="80" y="620" rx="22" ry="22" width="1120" height="160" fill="#fffdf8" stroke="#d6d3c7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="116" y="668" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#111827">
+    3. Open the packet and start with H1
   </text>
-  <text x="694" y="526" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#111827">
-    H1  three-experiment ritual
+  <text x="116" y="716" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#111827">
+    sed -n '1,120p' 30-compound-packet.md
   </text>
-  <text x="694" y="556" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#4b5563">
-    cheap-test: prototype the thinnest version
-  </text>
-  <text x="694" y="584" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#b91c1c">
-    failure-1: operator-load
-  </text>
-  <text x="694" y="628" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" fill="#111827">
-    H2  refusal sentence detector
-  </text>
-  <text x="694" y="658" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#4b5563">
-    cheap-test: flag the sentence before review
-  </text>
-  <text x="694" y="686" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#b91c1c">
-    failure-1: trust-loss
-  </text>
-
-  <text x="80" y="778" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#6b7280">
-    proof-of-use: help -> one command -> shortlist to test
+  <text x="116" y="752" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" fill="#4b5563">
+    Look for: Decision Summary -&gt; Hypotheses To Test -&gt; cheapest test -&gt; failure signals.
   </text>
 </svg>

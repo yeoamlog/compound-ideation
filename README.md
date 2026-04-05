@@ -2,8 +2,6 @@
 
 `compound-ideation` is a Codex-native skill bundle for turning a messy phenomenon, problem, or note pile into the right next shape: structured keywords, concrete bullet ideas, or a small decision-ready shortlist.
 
-![CI Loop proof of use](examples/showcase/weekly-review/run-loop-strip.svg)
-
 License: [MIT](LICENSE)
 
 ## What It Does
@@ -32,6 +30,14 @@ Instead of stopping at brainstorming, it pushes work through:
 - if you want a deeper critique pass, use `synth` in `deep` mode instead of assuming hidden CoT exists
 
 ## Quick Start
+
+The intended flow is simple:
+
+1. ask in natural language
+2. run one command only if you want deterministic file output
+3. open the final packet and start with H1
+
+Copyable examples come first. The visual strip is optional proof-of-use and lives lower in the README under Showcase.
 
 If you only want one public trigger, use this kind of prompt:
 
@@ -71,16 +77,10 @@ Start a fresh session scaffold:
 bash scripts/start-session.sh my-session
 ```
 
-One-command deterministic pass:
+Shortest deterministic run:
 
 ```bash
-bash scripts/run-loop.sh \
-  --brief /path/to/00-brief.md \
-  --ideas /path/to/09-idea-bank.md \
-  --tradeoff-seeds /path/to/18-tradeoff-seeds.md \
-  --out-dir /path/to/out \
-  --synth-mode deep \
-  --budget low
+bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep
 ```
 
 Bundle audit:
@@ -93,6 +93,32 @@ Public-safe standalone export:
 
 ```bash
 bash scripts/export-public-repo.sh /tmp/compound-ideation
+```
+
+## Three-Step Start
+
+1. Natural-language entry
+
+```text
+ideate로 이 문제를 먼저 구조화해줘.
+```
+
+2. Deterministic run
+
+```bash
+bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep
+```
+
+3. Read the packet
+
+```bash
+sed -n '1,120p' /path/to/my-session/30-compound-packet.md
+```
+
+Advanced:
+
+```bash
+bash scripts/run-loop.sh --brief ... --ideas ... --tradeoff-seeds ... --out-dir ...
 ```
 
 ## What To Say

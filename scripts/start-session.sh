@@ -59,7 +59,7 @@ echo "Suggested flow:"
 echo "  1. Fill 00-brief.md"
 echo "  2. Capture raw ideas in 09-idea-bank.md"
 echo "  3. Capture contradiction seeds in 18-tradeoff-seeds.md"
-echo "  4. Run scripts/run-loop.sh --brief 00-brief.md --ideas 09-idea-bank.md --tradeoff-seeds 18-tradeoff-seeds.md --out-dir ."
+echo "  4. Run scripts/run-session.sh . --budget low --synth-mode deep"
 echo
 echo "Generated outputs will appear as:"
 echo "  - 05-axis-map.md"

@@ -47,13 +47,7 @@ bash scripts/install_to_codex.sh
 6. Re-generate the showcase packet if you changed synthesis phrasing:
 
 ```bash
-bash scripts/run-loop.sh \
-  --brief examples/showcase/weekly-review/brief.md \
-  --ideas examples/showcase/weekly-review/ideas.md \
-  --tradeoff-seeds examples/showcase/weekly-review/raw-tradeoffs.md \
-  --out-dir examples/showcase/weekly-review \
-  --budget low \
-  --synth-mode deep
+bash scripts/run-session.sh examples/showcase/weekly-review --budget low --synth-mode deep
 ```
 
 ## Release Gate

@@ -3,11 +3,16 @@ set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ "$(basename "$(dirname "$ROOT_DIR")")" == "plugins" ]]; then
+  WORKSPACE_ROOT="$(cd "$ROOT_DIR/../.." && pwd)"
+else
+  WORKSPACE_ROOT="$ROOT_DIR"
+fi
 
 usage() {
   cat <<'EOF'
 Usage:
-  scripts/run-loop.sh --brief <brief.md> --ideas <ideas.md> --tradeoff-seeds <tradeoffs.md> [--out-dir <dir>] [--budget low|medium|high] [--shape structure|explore|decide] [--synth-mode standard|deep] [--top-k <n>] [--objective <text>] [--skip-axis] [--parallel auto|off|force]
+  scripts/run-loop.sh --brief <brief.md> --ideas <ideas.md> --tradeoff-seeds <tradeoffs.md> [--out-dir <dir>] [--project <slug>] [--runtime-root <dir>] [--session-dir <dir>] [--budget low|medium|high] [--shape structure|explore|decide] [--synth-mode standard|deep] [--top-k <n>] [--objective <text>] [--skip-axis] [--parallel auto|off|force]
 
 Runs the deterministic core path:
   structure -> explore -> pressure -> decide
@@ -23,10 +28,36 @@ Parallel behavior:
 EOF
 }
 
+slugify() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//'
+}
+
+resolve_runtime_root() {
+  python3 -c '
+from pathlib import Path
+import sys
+session_dir = Path(sys.argv[1]).expanduser().resolve()
+if session_dir.parent.name == "sessions" and session_dir.parent.parent.name == ".compound-ideation":
+    print(session_dir.parent.parent)
+elif session_dir.parent.name == "sessions":
+    print(session_dir.parent.parent / ".compound-ideation")
+else:
+    print(session_dir.parent / ".compound-ideation")
+' "$1"
+}
+
 BRIEF=""
 IDEAS=""
 TRADEOFF_SEEDS=""
 OUT_DIR=""
+PROJECT_SLUG=""
+RUNTIME_ROOT=""
+SESSION_DIR=""
+EXPLICIT_PROJECT=0
+EXPLICIT_SHAPE=0
+EXPLICIT_BUDGET=0
+EXPLICIT_SYNTH_MODE=0
+EXPLICIT_PARALLEL=0
 BUDGET="low"
 SHAPE="decide"
 SYNTH_MODE="standard"
@@ -51,6 +82,38 @@ while [[ $# -gt 0 ]]; do
       ;;
     --out-dir)
       OUT_DIR="$2"
+      shift 2
+      ;;
+    --project)
+      PROJECT_SLUG="$2"
+      shift 2
+      ;;
+    --runtime-root)
+      RUNTIME_ROOT="$2"
+      shift 2
+      ;;
+    --session-dir)
+      SESSION_DIR="$2"
+      shift 2
+      ;;
+    --explicit-project)
+      EXPLICIT_PROJECT="$2"
+      shift 2
+      ;;
+    --explicit-shape)
+      EXPLICIT_SHAPE="$2"
+      shift 2
+      ;;
+    --explicit-budget)
+      EXPLICIT_BUDGET="$2"
+      shift 2
+      ;;
+    --explicit-synth-mode)
+      EXPLICIT_SYNTH_MODE="$2"
+      shift 2
+      ;;
+    --explicit-parallel)
+      EXPLICIT_PARALLEL="$2"
       shift 2
       ;;
     --budget)
@@ -101,6 +164,18 @@ fi
 if [[ -z "$OUT_DIR" ]]; then
   OUT_DIR="$(dirname "$BRIEF")/loop-output"
 fi
+if [[ -z "$SESSION_DIR" ]]; then
+  SESSION_DIR="$(dirname "$BRIEF")"
+fi
+if [[ -z "$PROJECT_SLUG" ]]; then
+  PROJECT_SLUG="$(slugify "$(basename "$WORKSPACE_ROOT")")"
+fi
+if [[ -z "$PROJECT_SLUG" ]]; then
+  PROJECT_SLUG="project"
+fi
+if [[ -z "$RUNTIME_ROOT" ]]; then
+  RUNTIME_ROOT="$(resolve_runtime_root "$SESSION_DIR")"
+fi
 
 case "$SHAPE" in
   structure)
@@ -141,6 +216,34 @@ CLUSTERS_FILE="$OUT_DIR/10-clusters.md"
 SPECIFICITY_FILE="$OUT_DIR/15-specificity.md"
 TRADEOFF_FILE="$OUT_DIR/20-tradeoffs.md"
 PACKET_FILE="$OUT_DIR/30-compound-packet.md"
+PROJECT_MEMORY_FILE="$RUNTIME_ROOT/projects/$PROJECT_SLUG/memory.md"
+PROFILE_CMD=(
+  python3
+  -B
+  "$ROOT_DIR/scripts/update_user_profile.py"
+  --project "$PROJECT_SLUG"
+  --shape "$SHAPE"
+  --budget "$BUDGET"
+  --synth-mode "$SYNTH_MODE"
+  --parallel "$PARALLEL_MODE"
+  --fallback-home "$RUNTIME_ROOT"
+)
+if [[ "$EXPLICIT_PROJECT" == "1" ]]; then
+  PROFILE_CMD+=(--explicit-project)
+fi
+if [[ "$EXPLICIT_SHAPE" == "1" ]]; then
+  PROFILE_CMD+=(--explicit-shape)
+fi
+if [[ "$EXPLICIT_BUDGET" == "1" ]]; then
+  PROFILE_CMD+=(--explicit-budget)
+fi
+if [[ "$EXPLICIT_SYNTH_MODE" == "1" ]]; then
+  PROFILE_CMD+=(--explicit-synth-mode)
+fi
+if [[ "$EXPLICIT_PARALLEL" == "1" ]]; then
+  PROFILE_CMD+=(--explicit-parallel)
+fi
+USER_PROFILE_RESULT="$("${PROFILE_CMD[@]}")"
 STAGE_LABEL=""
 
 write_stage_summary() {
@@ -148,10 +251,16 @@ write_stage_summary() {
   local stage_label="$2"
   local next_step="$3"
   local packet_state="$4"
+  local memory_state="${5:-not updated}"
   {
     printf '%s\n' "# Loop Run Complete"
     printf '%s\n' "- output-dir: $OUT_DIR"
+    printf '%s\n' "- project: $PROJECT_SLUG"
+    printf '%s\n' "- runtime-root: $RUNTIME_ROOT"
     printf '%s\n' "- shape: $summary_shape"
+    printf '%s\n' "- budget: $BUDGET"
+    printf '%s\n' "- synth-mode: $SYNTH_MODE"
+    printf '%s\n' "- parallel: $PARALLEL_MODE"
     printf '%s\n' "- stages: $stage_label"
     printf '%s\n' "- next-step: $next_step"
     if [[ $SKIP_AXIS -eq 0 && -f "$AXIS_FILE" ]]; then
@@ -178,6 +287,8 @@ write_stage_summary() {
       printf '%s\n' "- tradeoffs: $TRADEOFF_FILE"
     fi
     printf '%s\n' "- packet: $packet_state"
+    printf '%s\n' "- project-memory: $memory_state"
+    printf '%s\n' "- user-profile: $USER_PROFILE_RESULT"
   } > "$SUMMARY_FILE"
 }
 
@@ -217,14 +328,20 @@ fi
 if [[ "$SHAPE" == "structure" ]]; then
   STAGE_LABEL="structure"
   clear_downstream_outputs "structure"
-  write_stage_summary "structure" "$STAGE_LABEL" "Move to explore when you want concrete bullet ideas and lenses." "not generated"
+  write_stage_summary "structure" "$STAGE_LABEL" "Move to explore when you want concrete bullet ideas and lenses." "not generated" "not updated"
   printf '%s\n' "# Loop Run Complete"
   printf '%s\n' "- output-dir: $OUT_DIR"
+  printf '%s\n' "- project: $PROJECT_SLUG"
   printf '%s\n' "- shape: structure"
+  printf '%s\n' "- budget: $BUDGET"
+  printf '%s\n' "- synth-mode: $SYNTH_MODE"
+  printf '%s\n' "- parallel: $PARALLEL_MODE"
   printf '%s\n' "- stages: structure"
   printf '%s\n' "- summary: $SUMMARY_FILE"
   printf '%s\n' "- axis-map: $AXIS_FILE"
   printf '%s\n' "- packet: not generated"
+  printf '%s\n' "- project-memory: not updated"
+  printf '%s\n' "- user-profile: $USER_PROFILE_RESULT"
   exit 0
 fi
 
@@ -247,10 +364,14 @@ APPLIED_TECHNIQUES+=(
 if [[ "$SHAPE" == "explore" ]]; then
   STAGE_LABEL="structure -> explore"
   clear_downstream_outputs "explore"
-  write_stage_summary "explore" "$STAGE_LABEL" "Move to pressure/decide when you want contradictions and a shortlist." "not generated"
+  write_stage_summary "explore" "$STAGE_LABEL" "Move to pressure/decide when you want contradictions and a shortlist." "not generated" "not updated"
   printf '%s\n' "# Loop Run Complete"
   printf '%s\n' "- output-dir: $OUT_DIR"
+  printf '%s\n' "- project: $PROJECT_SLUG"
   printf '%s\n' "- shape: explore"
+  printf '%s\n' "- budget: $BUDGET"
+  printf '%s\n' "- synth-mode: $SYNTH_MODE"
+  printf '%s\n' "- parallel: $PARALLEL_MODE"
   printf '%s\n' "- stages: structure -> explore"
   printf '%s\n' "- summary: $SUMMARY_FILE"
   printf '%s\n' "- axis-map: $AXIS_FILE"
@@ -262,6 +383,8 @@ if [[ "$SHAPE" == "explore" ]]; then
   printf '%s\n' "- clusters: $CLUSTERS_FILE"
   printf '%s\n' "- specificity: $SPECIFICITY_FILE"
   printf '%s\n' "- packet: not generated"
+  printf '%s\n' "- project-memory: not updated"
+  printf '%s\n' "- user-profile: $USER_PROFILE_RESULT"
   exit 0
 fi
 
@@ -333,12 +456,29 @@ done
 
 "${SYNTH_CMD[@]}" > "$PACKET_FILE"
 
+MEMORY_RESULT="$(
+  python3 -B "$ROOT_DIR/scripts/update_project_memory.py" \
+    --runtime-root "$RUNTIME_ROOT" \
+    --project "$PROJECT_SLUG" \
+    --session-dir "$SESSION_DIR" \
+    --brief "$BRIEF" \
+    --ideas "$IDEAS" \
+    --tradeoff-seeds "$TRADEOFF_SEEDS" \
+    --packet "$PACKET_FILE" \
+    --shape "$SHAPE"
+)"
+
 STAGE_LABEL="structure -> explore -> pressure -> decide"
-write_stage_summary "decide" "$STAGE_LABEL" "Open the packet and start from the decision summary." "$PACKET_FILE"
+write_stage_summary "decide" "$STAGE_LABEL" "Open the packet and start from the decision summary." "$PACKET_FILE" "$MEMORY_RESULT"
 
 printf '%s\n' "# Loop Run Complete"
 printf '%s\n' "- output-dir: $OUT_DIR"
+printf '%s\n' "- project: $PROJECT_SLUG"
+printf '%s\n' "- runtime-root: $RUNTIME_ROOT"
 printf '%s\n' "- shape: decide"
+printf '%s\n' "- budget: $BUDGET"
+printf '%s\n' "- synth-mode: $SYNTH_MODE"
+printf '%s\n' "- parallel: $PARALLEL_MODE"
 printf '%s\n' "- stages: structure -> explore -> pressure -> decide"
 printf '%s\n' "- summary: $SUMMARY_FILE"
 printf '%s\n' "- parallel-mode: $SELECTED_PARALLEL_MODE"
@@ -360,3 +500,5 @@ printf '%s\n' "- clusters: $CLUSTERS_FILE"
 printf '%s\n' "- specificity: $SPECIFICITY_FILE"
 printf '%s\n' "- tradeoffs: $TRADEOFF_FILE"
 printf '%s\n' "- packet: $PACKET_FILE"
+printf '%s\n' "- project-memory: $MEMORY_RESULT"
+printf '%s\n' "- user-profile: $USER_PROFILE_RESULT"

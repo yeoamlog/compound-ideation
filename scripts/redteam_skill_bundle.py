@@ -19,14 +19,21 @@ CORE_SKILLS = (
 )
 
 
-def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+def run(command: list[str], env_overrides: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if env_overrides:
+        env.update(env_overrides)
     return subprocess.run(command, capture_output=True, text=True, check=False, env=env)
 
 
 def in_monorepo_layout() -> bool:
     return PLUGIN_ROOT.parent.name == "plugins"
+
+
+def default_project_slug() -> str:
+    workspace_root = PLUGIN_ROOT.parent.parent if in_monorepo_layout() else PLUGIN_ROOT
+    return workspace_root.name.lower().replace(" ", "-")
 
 
 def main() -> None:
@@ -42,6 +49,10 @@ def main() -> None:
     parallel_planner_script = PLUGIN_ROOT / "scripts" / "plan_parallel_mode.py"
     parallel_handoff_script = PLUGIN_ROOT / "scripts" / "build_parallel_handoffs.py"
     parallel_merge_script = PLUGIN_ROOT / "scripts" / "merge_parallel_notes.py"
+    project_memory_script = PLUGIN_ROOT / "scripts" / "update_project_memory.py"
+    user_profile_script = PLUGIN_ROOT / "scripts" / "update_user_profile.py"
+    infer_shape_script = PLUGIN_ROOT / "scripts" / "infer_session_shape.py"
+    resolve_defaults_script = PLUGIN_ROOT / "scripts" / "resolve_user_defaults.py"
     root_readme = PLUGIN_ROOT.parent.parent / "README.md" if in_monorepo_layout() else PLUGIN_ROOT / "README.md"
     plugin_readme = PLUGIN_ROOT / "README.md"
     plugin_gitignore = PLUGIN_ROOT / ".gitignore"
@@ -78,6 +89,14 @@ def main() -> None:
         failures.append("build_parallel_handoffs.py is missing")
     if not parallel_merge_script.exists():
         failures.append("merge_parallel_notes.py is missing")
+    if not project_memory_script.exists():
+        failures.append("update_project_memory.py is missing")
+    if not user_profile_script.exists():
+        failures.append("update_user_profile.py is missing")
+    if not infer_shape_script.exists():
+        failures.append("infer_session_shape.py is missing")
+    if not resolve_defaults_script.exists():
+        failures.append("resolve_user_defaults.py is missing")
     if in_monorepo_layout() and not root_readme.exists():
         failures.append("repo root README.md is missing")
     elif in_monorepo_layout():
@@ -118,6 +137,16 @@ def main() -> None:
             failures.append("plugin README.md is missing the parallel handoff builder guidance")
         if "merge_parallel_notes.py" not in plugin_readme_text:
             failures.append("plugin README.md is missing the parallel merge guidance")
+        if "update_project_memory.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the project memory writer guidance")
+        if "update_user_profile.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the user profile writer guidance")
+        if "infer_session_shape.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the shape auto-router guidance")
+        if "resolve_user_defaults.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the safe-default resolver guidance")
+        if "$CODEX_HOME/compound-ideation/profile.md" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the user profile path guidance")
         if "compound-ideation" not in plugin_readme_text:
             failures.append("plugin README.md does not expose the new plugin name")
         if "classick-compound-ideation" in plugin_readme_text:
@@ -222,6 +251,10 @@ def main() -> None:
         failures.append("skill-help loop output is missing the parallel handoff builder")
     if "merge_parallel_notes.py" not in help_result.stdout:
         failures.append("skill-help loop output is missing the parallel merge helper")
+    if "infer_session_shape.py" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the shape auto-router")
+    if "resolve_user_defaults.py" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the safe default resolver")
     if "09-idea-bank.md" not in help_result.stdout or "18-tradeoff-seeds.md" not in help_result.stdout:
         failures.append("skill-help loop output is missing the current session input contract")
     front_door_help_result = run(["bash", str(PLUGIN_ROOT / "scripts" / "skill-help.sh"), "compound-ideation"])
@@ -235,6 +268,10 @@ def main() -> None:
         failures.append("skill-help compound-ideation output is missing the ambiguity rule")
     if "parallel하게 봐줘" not in front_door_help_result.stdout:
         failures.append("skill-help compound-ideation output is missing the bounded parallel wording")
+    if ".compound-ideation/projects/<project>/memory.md" not in front_door_help_result.stdout:
+        failures.append("skill-help compound-ideation output is missing the survivor memory contract")
+    if "$CODEX_HOME/compound-ideation/profile.md" not in front_door_help_result.stdout:
+        failures.append("skill-help compound-ideation output is missing the user profile contract")
 
     with tempfile.TemporaryDirectory() as temp_dir_name:
         session_root = Path(temp_dir_name) / "sessions"
@@ -263,9 +300,82 @@ def main() -> None:
             for filename in expected_inputs:
                 if not (session_dir / filename).exists():
                     failures.append(f"start-session.sh did not scaffold {filename}")
+                if not (session_dir / ".compound-session.json").exists():
+                    failures.append("start-session.sh did not write .compound-session.json")
             for filename in expected_absent:
                 if (session_dir / filename).exists():
                     failures.append(f"start-session.sh still scaffolds legacy file {filename}")
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n\n## Constraints\n- Must stay lightweight.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible beside the recommendation.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+            run_session_result = run(
+                [
+                    "bash",
+                    str(run_session_script),
+                    str(session_dir),
+                    "--budget",
+                    "low",
+                ]
+            )
+            if run_session_result.returncode != 0:
+                failures.append(f"run-session.sh failed:\n{run_session_result.stdout}{run_session_result.stderr}")
+            else:
+                project_memory_dir = session_root.parent / ".compound-ideation" / "projects" / default_project_slug()
+                if not (project_memory_dir / "memory.md").exists():
+                    failures.append("run-session.sh did not create project memory")
+                if not (project_memory_dir / "state.json").exists():
+                    failures.append("run-session.sh did not create project memory state.json")
+                profile_home = Path(temp_dir_name) / "profile-home"
+                profile_result = run(
+                    [
+                        "bash",
+                        str(run_session_script),
+                        str(session_dir),
+                        "--budget",
+                        "low",
+                        "--synth-mode",
+                        "deep",
+                        "--parallel",
+                        "auto",
+                    ],
+                    env_overrides={"COMPOUND_IDEATION_PROFILE_HOME": str(profile_home)},
+                )
+                if profile_result.returncode != 0:
+                    failures.append(f"run-session.sh profile pass failed:\n{profile_result.stdout}{profile_result.stderr}")
+                else:
+                    profile_dir = profile_home / "compound-ideation"
+                    if not (profile_dir / "profile.json").exists():
+                        failures.append("run-session.sh did not create user profile.json")
+                    if not (profile_dir / "profile.md").exists():
+                        failures.append("run-session.sh did not create user profile.md")
+                structure_session = session_root / "structure-only"
+                structure_session.mkdir()
+                (structure_session / "00-brief.md").write_text(
+                    "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n"
+                )
+                (structure_session / "09-idea-bank.md").write_text(
+                    (PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text()
+                )
+                (structure_session / "18-tradeoff-seeds.md").write_text(
+                    (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+                )
+                auto_route_result = run(
+                    [
+                        "bash",
+                        str(run_session_script),
+                        str(structure_session),
+                    ]
+                )
+                if auto_route_result.returncode != 0:
+                    failures.append(f"run-session.sh auto-route pass failed:\n{auto_route_result.stdout}{auto_route_result.stderr}")
+                elif "- shape: structure" not in auto_route_result.stdout:
+                    failures.append("run-session.sh no-flag path did not auto-route to structure")
 
     eval_result = run(["python3", "-B", str(PLUGIN_ROOT / "scripts" / "eval_skill_bundle.py")])
     if eval_result.returncode != 0:

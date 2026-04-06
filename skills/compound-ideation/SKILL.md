@@ -35,6 +35,11 @@ If the user gives a phenomenon, problem, note pile, or messy idea field, treat i
   - thin context -> start in `structure`
   - messy notes or raw ideation -> default to `explore`
   - prioritization, testing, or validation -> default to `decide`
+- `decide` is the only shape that should promote survivors into private project memory.
+- `structure` and `explore` should leave detailed session artifacts without touching long-lived memory.
+- Repeated explicit choices can update a tiny user profile; do not treat one-off behavior as a stable preference.
+- Deterministic session runs should auto-route from current session contents before asking the user to name a stage.
+- Safe default reuse should be conservative: only repeated explicit preferences may influence budget, synth mode, or parallel mode.
 - If the user asks for more depth, stronger objections, or a deeper second pass, prefer `synth deep`.
 - If the user only says `해줘` with no subject at all, ask one clarification question.
 - Before doing substantial work, briefly tell the user the path you are taking, for example: `structure -> explore -> pressure -> decide`.

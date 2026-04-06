@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import unittest
 from pathlib import Path
@@ -18,6 +19,10 @@ SURFACE_AUDIT_SCRIPT = PLUGIN_ROOT / "scripts" / "audit_surface.py"
 PARALLEL_PLANNER_SCRIPT = PLUGIN_ROOT / "scripts" / "plan_parallel_mode.py"
 PARALLEL_HANDOFF_SCRIPT = PLUGIN_ROOT / "scripts" / "build_parallel_handoffs.py"
 PARALLEL_MERGE_SCRIPT = PLUGIN_ROOT / "scripts" / "merge_parallel_notes.py"
+PROJECT_MEMORY_SCRIPT = PLUGIN_ROOT / "scripts" / "update_project_memory.py"
+USER_PROFILE_SCRIPT = PLUGIN_ROOT / "scripts" / "update_user_profile.py"
+INFER_SHAPE_SCRIPT = PLUGIN_ROOT / "scripts" / "infer_session_shape.py"
+RESOLVE_DEFAULTS_SCRIPT = PLUGIN_ROOT / "scripts" / "resolve_user_defaults.py"
 LICENSE_FILE = PLUGIN_ROOT / "LICENSE"
 PLUGIN_GITIGNORE = PLUGIN_ROOT / ".gitignore"
 PUBLIC_RELEASE_CHECKLIST = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
@@ -31,8 +36,16 @@ CAST_FILE = PLUGIN_ROOT / "examples" / "showcase" / "weekly-review" / "run-loop.
 PROMPT_RECIPES = PLUGIN_ROOT / "examples" / "prompt-recipes.md"
 
 
-def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+def run_command(command: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    merged_env = dict(os.environ)
+    if env:
+        merged_env.update(env)
+    return subprocess.run(command, capture_output=True, text=True, check=False, env=merged_env)
+
+
+def default_project_slug() -> str:
+    workspace_root = PLUGIN_ROOT.parent.parent if IN_MONOREPO_LAYOUT else PLUGIN_ROOT
+    return workspace_root.name.lower().replace(" ", "-")
 
 
 class ProductizationTests(unittest.TestCase):
@@ -47,11 +60,16 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("plan_parallel_mode.py", result.stdout)
         self.assertIn("build_parallel_handoffs.py", result.stdout)
         self.assertIn("merge_parallel_notes.py", result.stdout)
+        self.assertIn("update_project_memory.py", result.stdout)
+        self.assertIn("update_user_profile.py", result.stdout)
+        self.assertIn("infer_session_shape.py", result.stdout)
+        self.assertIn("resolve_user_defaults.py", result.stdout)
         self.assertIn("agents/*.md = optional role prompts", result.stdout)
         self.assertIn("synth deep", result.stdout)
         self.assertIn("Auto route:", result.stdout)
         self.assertIn("09-idea-bank.md", result.stdout)
         self.assertIn("18-tradeoff-seeds.md", result.stdout)
+        self.assertIn(".compound-ideation/projects/<project>/memory.md", result.stdout)
 
     def test_front_door_help_script_exists(self) -> None:
         result = run_command(["bash", str(HELP_SCRIPT), "compound-ideation"])
@@ -63,6 +81,8 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("2 hypotheses is a good decision default", result.stdout)
         self.assertIn('pure "해줘" is too ambiguous', result.stdout)
         self.assertIn('parallel하게 봐줘', result.stdout)
+        self.assertIn("promote only survivors", result.stdout)
+        self.assertIn("$CODEX_HOME/compound-ideation/profile.md", result.stdout)
         self.assertIn("If context is too thin", result.stdout)
         self.assertIn("before choosing a stage", result.stdout)
         self.assertIn("keep them bounded", result.stdout)
@@ -86,9 +106,13 @@ class ProductizationTests(unittest.TestCase):
             self.assertTrue((session_dir / "00-brief.md").exists())
             self.assertTrue((session_dir / "09-idea-bank.md").exists())
             self.assertTrue((session_dir / "18-tradeoff-seeds.md").exists())
+            self.assertTrue((session_dir / ".compound-session.json").exists())
+            self.assertIn("Project memory will live under:", result.stdout)
             self.assertFalse((session_dir / "11-assumption-log.md").exists())
             self.assertFalse((session_dir / "20-tradeoff-canvas.md").exists())
             self.assertIn("Generated outputs will appear as:", result.stdout)
+            self.assertIn("Run scripts/run-session.sh .", result.stdout)
+            self.assertIn("auto-routes to structure/explore/decide", result.stdout)
             self.assertIn("scripts/run-session.sh . --budget low --synth-mode deep --parallel auto", result.stdout)
 
     def test_run_session_wrapper_executes_current_contract(self) -> None:
@@ -109,7 +133,224 @@ class ProductizationTests(unittest.TestCase):
             result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--budget", "low"])
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue((session_dir / "30-compound-packet.md").exists())
+            memory_root = session_dir.parent / ".compound-ideation" / "projects" / default_project_slug()
+            self.assertTrue((memory_root / "memory.md").exists())
+            self.assertTrue((memory_root / "state.json").exists())
+            self.assertIn("- project-memory:", result.stdout)
+            self.assertIn("## Distilled Summary", (memory_root / "memory.md").read_text())
+            self.assertIn("## Survivors", (memory_root / "memory.md").read_text())
             self.assertIn("# Loop Run Complete", result.stdout)
+            self.assertIn("- budget: low", result.stdout)
+
+    def test_run_session_structure_does_not_update_project_memory(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n"
+            )
+            result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--shape", "structure"])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            memory_root = session_dir.parent / ".compound-ideation" / "projects" / default_project_slug()
+            self.assertFalse(memory_root.exists())
+            self.assertIn("- project-memory: not updated", result.stdout)
+
+    def test_run_session_auto_routes_structure_from_brief_only(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text((PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text())
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+            )
+            result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir)])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("- shape: structure", result.stdout)
+            self.assertFalse((session_dir / "30-compound-packet.md").exists())
+
+    def test_run_session_auto_routes_explore_when_ideas_exist(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Generate idea candidates before narrowing.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Lens: friction\n  Idea: Show the original quote beside every recommendation.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+            )
+            result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir)])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("- shape: explore", result.stdout)
+            self.assertTrue((session_dir / "10-clusters.md").exists())
+            self.assertFalse((session_dir / "30-compound-packet.md").exists())
+
+    def test_run_session_project_override_separates_memory(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+            result = run_command(
+                ["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--budget", "low", "--project", "demo-memory"]
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            override_memory = session_dir.parent / ".compound-ideation" / "projects" / "demo-memory"
+            default_memory = session_dir.parent / ".compound-ideation" / "projects" / default_project_slug()
+            self.assertTrue((override_memory / "memory.md").exists())
+            self.assertFalse(default_memory.exists())
+            self.assertIn("- project: demo-memory", result.stdout)
+
+    def test_decide_rerun_rewrites_survivor_memory_without_duplication(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n\n## Constraints\n- Must stay lightweight.\n"
+            )
+            ideas_path = session_dir / "09-idea-bank.md"
+            ideas_path.write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+
+            first = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--budget", "low"])
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+
+            ideas_path.write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible beside the recommendation.\n"
+            )
+            second = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir), "--budget", "low"])
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+
+            memory_path = session_dir.parent / ".compound-ideation" / "projects" / default_project_slug() / "memory.md"
+            memory_text = memory_path.read_text()
+            self.assertEqual(memory_text.count("### Hypothesis H1"), 1)
+            self.assertIn("Keep the original quote visible beside the recommendation", memory_text)
+
+    def test_explicit_repeated_choices_update_user_profile(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            profile_home = Path(temp_dir_name) / "profile-home"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+            env = {"COMPOUND_IDEATION_PROFILE_HOME": str(profile_home)}
+
+            first = run_command(
+                [
+                    "bash",
+                    str(RUN_SESSION_SCRIPT),
+                    str(session_dir),
+                    "--budget",
+                    "low",
+                    "--synth-mode",
+                    "deep",
+                    "--parallel",
+                    "auto",
+                ],
+                env=env,
+            )
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+
+            second = run_command(
+                [
+                    "bash",
+                    str(RUN_SESSION_SCRIPT),
+                    str(session_dir),
+                    "--budget",
+                    "low",
+                    "--synth-mode",
+                    "deep",
+                    "--parallel",
+                    "auto",
+                ],
+                env=env,
+            )
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+
+            profile_json = profile_home / "compound-ideation" / "profile.json"
+            profile_md = profile_home / "compound-ideation" / "profile.md"
+            self.assertTrue(profile_json.exists())
+            self.assertTrue(profile_md.exists())
+            profile_text = profile_md.read_text()
+            self.assertIn("budget: low (2)", profile_text)
+            self.assertIn("synth-mode: deep (2)", profile_text)
+            self.assertIn("parallel: auto (2)", profile_text)
+
+    def test_repeated_preferences_can_be_reused_as_safe_defaults(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp_dir_name:
+            session_dir = Path(temp_dir_name) / "demo-session"
+            profile_home = Path(temp_dir_name) / "profile-home"
+            session_dir.mkdir()
+            (session_dir / "00-brief.md").write_text(
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n"
+            )
+            (session_dir / "09-idea-bank.md").write_text(
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible.\n"
+            )
+            (session_dir / "18-tradeoff-seeds.md").write_text(
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+            )
+            env = {"COMPOUND_IDEATION_PROFILE_HOME": str(profile_home)}
+
+            for _ in range(2):
+                seeded = run_command(
+                    [
+                        "bash",
+                        str(RUN_SESSION_SCRIPT),
+                        str(session_dir),
+                        "--budget",
+                        "medium",
+                        "--synth-mode",
+                        "deep",
+                        "--parallel",
+                        "force",
+                    ],
+                    env=env,
+                )
+                self.assertEqual(seeded.returncode, 0, seeded.stdout + seeded.stderr)
+
+            reused = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir)], env=env)
+            self.assertEqual(reused.returncode, 0, reused.stdout + reused.stderr)
+            self.assertIn("- budget: medium", reused.stdout)
+            self.assertIn("- synth-mode: deep", reused.stdout)
+            self.assertIn("- parallel: force", reused.stdout)
 
     def test_export_script_creates_public_safe_tree(self) -> None:
         import tempfile
@@ -137,6 +378,10 @@ class ProductizationTests(unittest.TestCase):
         self.assertTrue(PARALLEL_PLANNER_SCRIPT.exists())
         self.assertTrue(PARALLEL_HANDOFF_SCRIPT.exists())
         self.assertTrue(PARALLEL_MERGE_SCRIPT.exists())
+        self.assertTrue(PROJECT_MEMORY_SCRIPT.exists())
+        self.assertTrue(USER_PROFILE_SCRIPT.exists())
+        self.assertTrue(INFER_SHAPE_SCRIPT.exists())
+        self.assertTrue(RESOLVE_DEFAULTS_SCRIPT.exists())
         self.assertTrue(PLUGIN_GITIGNORE.exists())
         self.assertTrue(PUBLIC_RELEASE_CHECKLIST.exists())
         if IN_MONOREPO_LAYOUT:
@@ -173,8 +418,15 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("plan_parallel_mode.py", PLUGIN_README.read_text())
         self.assertIn("build_parallel_handoffs.py", PLUGIN_README.read_text())
         self.assertIn("merge_parallel_notes.py", PLUGIN_README.read_text())
+        self.assertIn("update_project_memory.py", PLUGIN_README.read_text())
+        self.assertIn("update_user_profile.py", PLUGIN_README.read_text())
+        self.assertIn("infer_session_shape.py", PLUGIN_README.read_text())
+        self.assertIn("resolve_user_defaults.py", PLUGIN_README.read_text())
         self.assertIn("--parallel auto", PLUGIN_README.read_text())
+        self.assertIn("bash scripts/run-session.sh /path/to/my-session", PLUGIN_README.read_text())
         self.assertIn("follow the loop docs", PLUGIN_README.read_text())
+        self.assertIn(".compound-ideation/projects/<project>/memory.md", PLUGIN_README.read_text())
+        self.assertIn("$CODEX_HOME/compound-ideation/profile.md", PLUGIN_README.read_text())
         self.assertNotIn("tradeoff-analyst", PLUGIN_README.read_text())
         self.assertNotIn("synthesis-editor", PLUGIN_README.read_text())
         self.assertIn("License: [MIT](LICENSE)", PLUGIN_README.read_text())

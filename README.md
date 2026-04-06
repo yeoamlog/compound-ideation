@@ -46,9 +46,15 @@ bash scripts/uninstall_from_codex.sh
 
 - `ci-loop` is the backend orchestrator underneath `scripts/run-session.sh`
 - `scripts/run-loop.sh` is the real deterministic execution path today
+- decide runs promote only the surviving shortlist into `.compound-ideation/projects/<project>/memory.md`
+- structure and explore leave detailed session artifacts only
 - `scripts/plan_parallel_mode.py` selects bounded second-pass prompts when the request is dense enough
 - `scripts/build_parallel_handoffs.py` turns the selected passes into compact sub-agent instructions
 - `scripts/merge_parallel_notes.py` merges second-pass note files back into one integration view
+- `scripts/update_project_memory.py` rewrites the latest project memory and `state.json` for decide runs
+- `scripts/update_user_profile.py` keeps a small user profile under `$CODEX_HOME` (or `~/.codex`) from repeated explicit choices
+- `scripts/infer_session_shape.py` auto-routes a session to structure/explore/decide from current contents
+- `scripts/resolve_user_defaults.py` reuses only repeated explicit preferences as safe defaults
 - files in `agents/` are optional role prompts, not auto-run workers
 - `--parallel auto` writes `04-parallel-plan.md`, `04-parallel-handoffs.md`, and `04-parallel-notes/`
 - if you do spawn real workers, keep the pass bounded and follow the loop docs
@@ -63,6 +69,10 @@ If you are maintaining or evaluating this plugin, keep your attention on these f
 - `scripts/skill-help.sh` = the shortest operator help surface
 - `scripts/run-session.sh` = the shortest deterministic command
 - `scripts/run-loop.sh` = the real execution path underneath
+- `scripts/update_project_memory.py` = private runtime memory writer for surviving decide outputs
+- `scripts/update_user_profile.py` = small user preference tracker from explicit repeated choices
+- `scripts/infer_session_shape.py` = session-content router for zero-friction deterministic runs
+- `scripts/resolve_user_defaults.py` = safe default resolver from repeated explicit choices
 - `scripts/plan_parallel_mode.py` = density-aware second-pass selector
 - `scripts/build_parallel_handoffs.py` = compact handoff builder for selected parallel passes
 - `scripts/merge_parallel_notes.py` = merge view for selected parallel note files
@@ -136,11 +146,49 @@ Start a fresh session scaffold:
 bash scripts/start-session.sh my-session
 ```
 
+Or lock the project memory target up front:
+
+```bash
+bash scripts/start-session.sh --project my-project my-session
+```
+
 Shortest deterministic run:
+
+```bash
+bash scripts/run-session.sh /path/to/my-session
+```
+
+That single command auto-routes to `structure`, `explore`, or `decide` from the current session contents.
+
+Explicit deeper decision run:
 
 ```bash
 bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep --parallel auto
 ```
+
+That `decide` run updates:
+
+```text
+.compound-ideation/projects/<project>/memory.md
+```
+
+Only survivors are promoted there. `structure` and `explore` keep their output inside the session only.
+
+Across all runs, a very small user profile can also accumulate under:
+
+```text
+$CODEX_HOME/compound-ideation/profile.md
+```
+
+or `~/.codex/compound-ideation/profile.md` when `CODEX_HOME` is not set.
+If that location is not writable, the profile falls back to:
+
+```text
+.compound-ideation/user-profile/profile.md
+```
+
+It learns only from repeated explicit choices like `--budget low`, `--synth-mode deep`, or `--parallel auto`.
+If a preference is not repeated enough, it is ignored instead of silently becoming a default.
 
 Stage-only deterministic runs:
 
@@ -190,6 +238,12 @@ ideate로 이 문제를 먼저 구조화해줘.
 2. Deterministic run
 
 ```bash
+bash scripts/run-session.sh /path/to/my-session
+```
+
+If you want a stronger explicit decision pass:
+
+```bash
 bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep --parallel auto
 ```
 
@@ -235,6 +289,7 @@ After:
 - a small shortlist with cheap tests
 - primary and secondary failure signals
 - a compact budget packet for downstream handoff
+- a private project memory that keeps only the latest surviving bets
 
 ## Showcase
 

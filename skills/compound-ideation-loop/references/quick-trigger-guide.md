@@ -60,7 +60,8 @@ When the user does not name a stage:
 - In terminal: `scripts/skill-help.sh compound-ideation`
 - In terminal: `scripts/skill-help.sh loop`
 - To start a real working session: `scripts/start-session.sh <session-name>`
-- To run the shortest deterministic pass for a session: `scripts/run-session.sh /path/to/session --budget low --synth-mode deep --parallel auto`
+- To run the shortest deterministic pass for a session: `scripts/run-session.sh /path/to/session`
+- To force a stronger explicit decision pass: `scripts/run-session.sh /path/to/session --budget low --synth-mode deep --parallel auto`
 - To stop after problem framing only: `scripts/run-session.sh /path/to/session --shape structure`
 - To stop after structure plus idea expansion: `scripts/run-session.sh /path/to/session --shape explore`
 - Session inputs today: `00-brief.md`, `09-idea-bank.md`, `18-tradeoff-seeds.md`
@@ -77,6 +78,8 @@ When the request is too thin, ask only these:
 ## How Agents Work Today
 
 - `scripts/run-session.sh` is the shortest deterministic wrapper.
+- `scripts/infer_session_shape.py` lets that wrapper auto-route from current session contents.
+- `scripts/resolve_user_defaults.py` lets that wrapper reuse only repeated explicit preferences.
 - `scripts/run-loop.sh` is the lower-level backend path.
 - `scripts/plan_parallel_mode.py` decides whether bounded second passes are worth planning.
 - `scripts/build_parallel_handoffs.py` turns the selected plan into compact sub-agent instructions.

@@ -229,6 +229,120 @@ class CompoundSynthesisTests(unittest.TestCase):
             self.assertNotIn("If we apply '", result.stdout)
             self.assertIn("## Deep Critique Summary", result.stdout)
 
+    def test_deep_mode_keeps_timing_phrasing_natural(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            brief = write(
+                temp / "brief.md",
+                """
+                # Ideation Brief
+
+                ## Goal
+                - Turn each customer call into a sharper follow-up step.
+
+                ## Audience
+                - Solo founders working through notes after each call.
+
+                ## Constraints
+                - Must fit after each call.
+
+                ## Evaluation Axes
+                - Minutes from call to experiment slate.
+
+                ## Evidence
+                - Founders already paste notes into chat after each call.
+                """,
+            )
+            ideas = write(
+                temp / "ideas.md",
+                """
+                # Idea Bank
+
+                ## Raw Ideas
+                - ID: I1
+                  Lens: operator-reality
+                  Idea: Turn every customer call into a follow-up slate immediately after the call.
+                  Why now: This only works after each call.
+                """,
+            )
+            tradeoffs = write(
+                temp / "tradeoffs.md",
+                """
+                # Tradeoff Canvas
+
+                - T1 | speed of drafting | stale context | waiting makes the note less useful | minutes from call to experiment slate
+                """,
+            )
+            specificity = write(
+                temp / "specificity.md",
+                """
+                # Specificity Report
+
+                - S1 | idea=I1 | score=6 | signals=timing,rare-terms | text=Turn every customer call into a follow-up slate immediately after the call. | support=This only works after each call.
+                """,
+            )
+
+            result = self.run_synthesis(brief, ideas, tradeoffs, specificity, budget="low", mode="deep")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("- reasoning-mode: deep", result.stdout)
+            self.assertNotIn("during after each call", result.stdout)
+            self.assertNotIn("before after each call", result.stdout)
+            self.assertIn("timing-fragility: if the effect only appears after each call and disappears outside that window, the mechanism is too timing-dependent.", result.stdout)
+
+    def test_decision_summary_mentions_parallel_reflection_when_planning_was_applied(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            brief = write(
+                temp / "brief.md",
+                """
+                # Ideation Brief
+
+                ## Goal
+                - Turn dense notes into a tighter shortlist.
+
+                ## Audience
+                - Product leads.
+                """,
+            )
+            ideas = write(
+                temp / "ideas.md",
+                """
+                # Idea Bank
+
+                ## Raw Ideas
+                - ID: I1
+                  Idea: Keep the quote visible beside each recommendation.
+                  Why now: Notes pile up after each call.
+                """,
+            )
+            tradeoffs = write(
+                temp / "tradeoffs.md",
+                """
+                # Tradeoff Seeds
+
+                - speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action
+                """,
+            )
+            specificity = write(
+                temp / "specificity.md",
+                """
+                # Specificity Hooks
+                - S1 | idea=I1 | score=4 | signals=timing,rare-terms | text=Keep the quote visible beside each recommendation. | support=Notes pile up after each call.
+                """,
+            )
+
+            result = self.run_synthesis(
+                brief,
+                ideas,
+                tradeoffs,
+                specificity,
+                budget="low",
+                mode="deep",
+                applied_techniques=["meta::contextual parallel planning"],
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("- parallel-reflection: A bounded second-opinion plan was prepared because the brief looked dense enough to benefit from multiple passes.", result.stdout)
+
     def test_accepts_cluster_report_with_member_refs(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)

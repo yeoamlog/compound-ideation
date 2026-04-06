@@ -100,6 +100,36 @@ synth deep로 지금 나온 cluster, tradeoff, specificity를 다시 압축해�
 각 가설마다 mechanism, strongest objection, what would change my mind, decision trigger까지 포함해줘.
 ```
 
+## Recipe 6: Dense Problem, Bounded Parallel Passes
+
+Use when:
+
+- the problem has multiple actors or constraints
+- you want more than one perspective without spawning every possible pass
+
+Say:
+
+```text
+ideate로 이 문제를 봐줘.
+문제가 dense하면 parallel second pass도 선택해서 구조화 -> 발산 -> 압박 -> 결정으로 가되,
+모든 agent를 다 돌리진 말고 필요한 pass만 골라줘.
+```
+
+## Recipe 7: Real Parallel Second Opinions
+
+Use when:
+
+- you explicitly want real sub-agent critique, not just a planner artifact
+- you want the safest first pair of workers
+
+Say:
+
+```text
+이 문제를 parallel하게 봐줘.
+필요한 second pass만 골라서 tradeoff-analyst부터, 그다음 synthesis-editor까지 독립 의견을 붙여줘.
+전체 맥락을 다 넘기지 말고 compact handoff만 써줘.
+```
+
 ## Rule Of Thumb
 
 - start with `compound-ideation` if you want the full process without thinking about internals

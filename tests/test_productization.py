@@ -14,6 +14,10 @@ EXPORT_SCRIPT = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
 RUN_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "run-session.sh"
 INSTALL_SCRIPT = PLUGIN_ROOT / "scripts" / "install_to_codex.sh"
 UNINSTALL_SCRIPT = PLUGIN_ROOT / "scripts" / "uninstall_from_codex.sh"
+SURFACE_AUDIT_SCRIPT = PLUGIN_ROOT / "scripts" / "audit_surface.py"
+PARALLEL_PLANNER_SCRIPT = PLUGIN_ROOT / "scripts" / "plan_parallel_mode.py"
+PARALLEL_HANDOFF_SCRIPT = PLUGIN_ROOT / "scripts" / "build_parallel_handoffs.py"
+PARALLEL_MERGE_SCRIPT = PLUGIN_ROOT / "scripts" / "merge_parallel_notes.py"
 LICENSE_FILE = PLUGIN_ROOT / "LICENSE"
 PLUGIN_GITIGNORE = PLUGIN_ROOT / ".gitignore"
 PUBLIC_RELEASE_CHECKLIST = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
@@ -40,6 +44,9 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("ci-loop / loop", result.stdout)
         self.assertIn("scripts/run-session.sh", result.stdout)
         self.assertIn("scripts/run-loop.sh", result.stdout)
+        self.assertIn("plan_parallel_mode.py", result.stdout)
+        self.assertIn("build_parallel_handoffs.py", result.stdout)
+        self.assertIn("merge_parallel_notes.py", result.stdout)
         self.assertIn("agents/*.md = optional role prompts", result.stdout)
         self.assertIn("synth deep", result.stdout)
         self.assertIn("Auto route:", result.stdout)
@@ -55,6 +62,12 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("what phenomenon/problem are we working on?", result.stdout)
         self.assertIn("2 hypotheses is a good decision default", result.stdout)
         self.assertIn('pure "해줘" is too ambiguous', result.stdout)
+        self.assertIn('parallel하게 봐줘', result.stdout)
+        self.assertIn("If context is too thin", result.stdout)
+        self.assertIn("before choosing a stage", result.stdout)
+        self.assertIn("keep them bounded", result.stdout)
+        self.assertNotIn("tradeoff-analyst", result.stdout)
+        self.assertNotIn("synthesis-editor", result.stdout)
 
     def test_start_session_scaffolds_current_loop_inputs(self) -> None:
         import tempfile
@@ -76,7 +89,7 @@ class ProductizationTests(unittest.TestCase):
             self.assertFalse((session_dir / "11-assumption-log.md").exists())
             self.assertFalse((session_dir / "20-tradeoff-canvas.md").exists())
             self.assertIn("Generated outputs will appear as:", result.stdout)
-            self.assertIn("scripts/run-session.sh . --budget low --synth-mode deep", result.stdout)
+            self.assertIn("scripts/run-session.sh . --budget low --synth-mode deep --parallel auto", result.stdout)
 
     def test_run_session_wrapper_executes_current_contract(self) -> None:
         import tempfile
@@ -120,6 +133,10 @@ class ProductizationTests(unittest.TestCase):
         self.assertTrue(RUN_SESSION_SCRIPT.exists())
         self.assertTrue(INSTALL_SCRIPT.exists())
         self.assertTrue(UNINSTALL_SCRIPT.exists())
+        self.assertTrue(SURFACE_AUDIT_SCRIPT.exists())
+        self.assertTrue(PARALLEL_PLANNER_SCRIPT.exists())
+        self.assertTrue(PARALLEL_HANDOFF_SCRIPT.exists())
+        self.assertTrue(PARALLEL_MERGE_SCRIPT.exists())
         self.assertTrue(PLUGIN_GITIGNORE.exists())
         self.assertTrue(PUBLIC_RELEASE_CHECKLIST.exists())
         if IN_MONOREPO_LAYOUT:
@@ -150,6 +167,16 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("You do not need to know `axis`, `tradeoff`, or `synth`", PLUGIN_README.read_text())
         self.assertIn("what phenomenon or problem", PLUGIN_README.read_text())
         self.assertIn("real deterministic execution path today", PLUGIN_README.read_text())
+        self.assertIn("## What Files Actually Matter", PLUGIN_README.read_text())
+        self.assertIn("examples/sessions/` = legacy or private-style examples", PLUGIN_README.read_text())
+        self.assertIn("agents/*.md` = optional second-pass prompts", PLUGIN_README.read_text())
+        self.assertIn("plan_parallel_mode.py", PLUGIN_README.read_text())
+        self.assertIn("build_parallel_handoffs.py", PLUGIN_README.read_text())
+        self.assertIn("merge_parallel_notes.py", PLUGIN_README.read_text())
+        self.assertIn("--parallel auto", PLUGIN_README.read_text())
+        self.assertIn("follow the loop docs", PLUGIN_README.read_text())
+        self.assertNotIn("tradeoff-analyst", PLUGIN_README.read_text())
+        self.assertNotIn("synthesis-editor", PLUGIN_README.read_text())
         self.assertIn("License: [MIT](LICENSE)", PLUGIN_README.read_text())
         self.assertIn("## Install In Codex", PLUGIN_README.read_text())
         self.assertIn("install_to_codex.sh", PLUGIN_README.read_text())
@@ -161,6 +188,7 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("PUBLIC_RELEASE_CHECKLIST.md", PLUGIN_README.read_text())
         self.assertIn("export-public-repo.sh", PLUGIN_README.read_text())
         self.assertIn("run-session.sh", PLUGIN_README.read_text())
+        self.assertIn("audit_surface.py", PLUGIN_README.read_text())
         self.assertIn("__pycache__/", PLUGIN_GITIGNORE.read_text())
         self.assertIn("examples/sessions/", PUBLIC_RELEASE_CHECKLIST.read_text())
         self.assertIn("Do Not Copy", PUBLIC_RELEASE_CHECKLIST.read_text())
@@ -184,6 +212,7 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("ideate로 이 문제를 먼저 구조화해줘", PROMPT_RECIPES.read_text())
         self.assertIn("## Recipe 1: Low-Context Intake", PROMPT_RECIPES.read_text())
         self.assertIn("## Recipe 2: General Phenomenon To Hypotheses", PROMPT_RECIPES.read_text())
+        self.assertIn("## Recipe 7: Real Parallel Second Opinions", PROMPT_RECIPES.read_text())
 
     def test_redteam_bundle_audit_passes(self) -> None:
         result = run_command(["python3", str(REDTEAM_SCRIPT)])

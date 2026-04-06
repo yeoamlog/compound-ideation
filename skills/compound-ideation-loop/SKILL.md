@@ -80,14 +80,20 @@ The real session contract today is:
 
 ## Parallelism
 
-- Use `../../agents/divergence-scout.md` for lens-by-lens exploration.
-- Use `../../agents/axis-mapper.md` and `../../agents/assumption-breaker.md` early when the problem space feels flat.
-- Use `../../agents/anomaly-curator.md` to harvest outliers from research or notes.
-- Use `../../agents/cluster-cartographer.md` and `../../agents/tradeoff-analyst.md` once enough raw material exists.
-- Use `../../agents/recombination-designer.md` after clustering when hybrid concepts are needed.
+- Start with `../../scripts/plan_parallel_mode.py` or `scripts/run-loop.sh --parallel auto` when the query feels dense, multi-actor, or note-heavy.
+- Treat the parallel output as a bounded second-pass plan, not a signal to run every agent.
+- Build compact sub-agent instructions with `../../scripts/build_parallel_handoffs.py` or by reading `04-parallel-handoffs.md`.
+- Only spawn sub-agents when the user explicitly asks for parallel, multiple viewpoints, or second opinions.
+- Prefer `tradeoff-analyst` as the first real worker and `synthesis-editor` as the second.
+- Use `../../agents/axis-mapper.md` and `../../agents/assumption-breaker.md` early when the problem space feels flat or overloaded.
+- Use `../../agents/divergence-scout.md` and `../../agents/anomaly-curator.md` when the search space is wide enough that one explore pass will collapse too early.
+- Use `../../agents/tradeoff-analyst.md` once real contradictions are present.
 - Use `../../agents/synthesis-editor.md` only after clustering and tradeoff work are stable.
+- Keep the deterministic core authoritative. Merge second-pass outputs only at clustering, tradeoff, or synthesis boundaries.
+- Do not fork the full thread by default. Pass only the brief slice, idea slice, tradeoff slice, and output contract that the handoff file names.
 
 Read `references/pipeline.md` when you need the rationale behind the sequence.
 Read `references/domain-routes.md` when the task is clearly startup, content, or product ideation after the core loop is already framed.
 Read `references/quick-trigger-guide.md` when you want operator-facing wording, shortcuts, and operating rules.
 Read `references/demo-scenarios.md` when you want concrete examples of when to use ci-loop versus synth.
+Read `references/parallel-execution.md` when you want to convert the selected plan into real bounded sub-agent work.

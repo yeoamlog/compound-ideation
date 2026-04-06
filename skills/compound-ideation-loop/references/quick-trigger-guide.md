@@ -8,6 +8,7 @@ This guide is for operators who want simple wording instead of the full skill na
 - `ideate` = the short public handle for `compound-ideation`
 - You do not need to say `axis`, `tradeoff`, or `synth` to get the full loop.
 - Pure `해줘` is still too ambiguous by itself, but `이 문제를 같이 생각해줘`, `키워드만 정리해줘`, or `뭘 먼저 검증할지 좁혀줘` is enough.
+- If the context is too thin, the front door should ask 3 short intake questions before choosing a stage.
 
 ## Auto Route
 
@@ -42,15 +43,13 @@ When the user does not name a stage:
 ## What To Say
 
 - `ideate로 이 문제를 먼저 구조화해줘. actor, tension, unknown만 뽑아줘`
+- `이 문제를 한 문단으로 정리하고 핵심 키워드만 추려줘`
 - `compound-ideation로 이 메모 뭉치를 명확한 불렛포인트 아이디어로 발산해줘`
+- `이 문제를 여러 관점으로 넓혀서 아이디어 후보를 뽑아줘`
 - `이 현상을 그냥 브레인스토밍하지 말고 뭘 먼저 검증할지 좁혀줘`
-- `이 메모 뭉치를 같이 생각해서 다음 실험 2개까지 뽑아줘`
-- `ci-loop로 이 현상을 검증 shortlist까지 밀어줘`
-- `compound-ideation-loop로 이 문제를 검증 shortlist까지 밀어줘`
-- `axis부터 열고 divergence 한 다음 tradeoff랑 synth까지 가줘`
-- `이 현상을 그냥 브레인스토밍하지 말고 검증 shortlist로 줄여줘`
+- `이 메모 뭉치를 같이 생각해서 다음 실험만 추려줘`
+- `이 문제를 깊게 생각해서 strongest objection과 cheapest test까지 붙여줘`
 - `synth로 지금 나온 cluster, tradeoff, specificity를 압축해줘`
-- `synth deep로 strongest objection까지 포함해서 다시 압축해줘`
 
 ## Help Calls
 
@@ -61,9 +60,11 @@ When the user does not name a stage:
 - In terminal: `scripts/skill-help.sh compound-ideation`
 - In terminal: `scripts/skill-help.sh loop`
 - To start a real working session: `scripts/start-session.sh <session-name>`
-- To run the shortest deterministic pass for a session: `scripts/run-session.sh /path/to/session --budget low --synth-mode deep`
+- To run the shortest deterministic pass for a session: `scripts/run-session.sh /path/to/session --budget low --synth-mode deep --parallel auto`
+- To stop after problem framing only: `scripts/run-session.sh /path/to/session --shape structure`
+- To stop after structure plus idea expansion: `scripts/run-session.sh /path/to/session --shape explore`
 - Session inputs today: `00-brief.md`, `09-idea-bank.md`, `18-tradeoff-seeds.md`
-- Loop outputs today: `05-axis-map.md`, `06-assumption-inversions.md`, `07-anomaly-seeds.md`, `08-lens-grid.md`, `10-clusters.md`, `15-specificity.md`, `20-tradeoffs.md`, `30-compound-packet.md`
+- Loop outputs today: `04-parallel-plan.md`, `04-parallel-handoffs.md`, `04-parallel-notes/`, `05-axis-map.md`, `06-assumption-inversions.md`, `07-anomaly-seeds.md`, `08-lens-grid.md`, `10-clusters.md`, `15-specificity.md`, `20-tradeoffs.md`, `30-compound-packet.md`
 
 ## Low-Context Intake
 
@@ -75,11 +76,15 @@ When the request is too thin, ask only these:
 
 ## How Agents Work Today
 
-- The shortest deterministic session command today is `scripts/run-session.sh`.
-- The lower-level execution path underneath it is `scripts/run-loop.sh`.
-- The files under `agents/` are optional role prompts, not an auto-run multi-agent engine.
-- That means `ci-loop` does not automatically spawn `axis-mapper`, `tradeoff-analyst`, or `synthesis-editor`.
-- Use those agent files only when you explicitly want a second pass or a manual parallel pass.
+- `scripts/run-session.sh` is the shortest deterministic wrapper.
+- `scripts/run-loop.sh` is the lower-level backend path.
+- `scripts/plan_parallel_mode.py` decides whether bounded second passes are worth planning.
+- `scripts/build_parallel_handoffs.py` turns the selected plan into compact sub-agent instructions.
+- `scripts/merge_parallel_notes.py` turns note files from those selected passes into one merge view.
+- `agents/` are optional role prompts, not an auto-run multi-agent engine.
+- The front door only needs to promise a bounded path and a clear output shape.
+- If you want real second opinions, use the selected handoffs, not improvised full-context prompts.
+- Keep detailed worker ordering in the loop docs.
 
 ## When We Use `axis`
 
@@ -117,6 +122,10 @@ For most general phenomenon/problem work:
 For a shorter pass:
 
 - `structure -> explore -> decide`
+
+For a fast rough pass:
+
+- `structure`
 
 ## Final Rule
 

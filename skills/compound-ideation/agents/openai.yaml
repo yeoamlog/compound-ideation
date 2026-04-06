@@ -1,8 +1,8 @@
 interface:
   display_name: "Compound Ideation"
-  short_description: "Public front door, shorthand: ideate."
+  short_description: "Public front door for structure, exploration, and decision-ready compression."
   brand_color: "#0E7490"
-  default_prompt: "Use $compound-ideation to think through this problem, auto-route the right stage, and leave me with structured bullets or a small decision-ready shortlist."
+  default_prompt: "Use $compound-ideation to think through this problem, route to the lightest useful stage, and leave me with a structured frame, concrete bullets, or a small shortlist when appropriate."
 
 policy:
   allow_implicit_invocation: true

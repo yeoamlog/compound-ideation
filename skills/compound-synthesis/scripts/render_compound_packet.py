@@ -1221,11 +1221,10 @@ def deep_support_points(
 def deep_mechanism_line(bet: Bet, audience: list[str], constraints: list[str], evaluation_axes: list[str]) -> str:
     target = first_line(audience, "the target user")
     metric = metric_label(bet.matched_tradeoff, evaluation_axes)
-    time_window = time_window_phrase(bet.candidate, constraints)
     concept = shorten(clean_phrase(bet.candidate.idea), 12)
     return (
-        f"{concept} should help {target} {metric_goal_phrase(metric)} {time_window} "
-        f"before {clean_phrase(bet.matched_tradeoff.worsens)} becomes the limiting cost."
+        f"{concept} should help {target} {metric_goal_phrase(metric)} "
+        f"while keeping {clean_phrase(bet.matched_tradeoff.worsens)} from becoming the limiting cost."
     )
 
 
@@ -1247,7 +1246,7 @@ def deep_objection_line(
     if primary == "observability-gap":
         return f"The first test may still be too fuzzy to tell whether {metric} actually changed."
     if primary == "timing-fragility":
-        return f"The effect may only appear during {time_window}, which makes the mechanism unreliable."
+        return f"The effect may only appear {time_window}, which makes the mechanism unreliable."
     if primary == "data-dependency":
         return "The mechanism may collapse when notes, transcripts, or source quotes are sparse."
     if primary == "reversibility-risk":
@@ -1267,21 +1266,19 @@ def deep_change_my_mind_line(
 ) -> str:
     primary = primary_failure_dimension(bet)
     metric = metric_label(bet.matched_tradeoff, evaluation_axes)
-    time_window = time_window_phrase(bet.candidate, constraints)
     readable_primary = readable_dimension(primary)
     return (
-        f"I would demote this bet if the first thin test does not {metric_evidence_phrase(metric)} {time_window}, "
+        f"I would demote this bet if the first thin test does not {metric_evidence_phrase(metric)}, "
         f"or if {readable_primary} shows up immediately."
     )
 
 
 def deep_decision_trigger_line(bet: Bet, constraints: list[str], evaluation_axes: list[str]) -> str:
     metric = metric_label(bet.matched_tradeoff, evaluation_axes)
-    time_window = time_window_phrase(bet.candidate, constraints)
     primary = primary_failure_dimension(bet)
     readable_primary = readable_dimension(primary)
     return (
-        f"Promote only if the first thin test {metric_evidence_phrase(metric, 'shows')} {time_window} "
+        f"Promote only if the first thin test {metric_evidence_phrase(metric, 'shows')} "
         f"without an early {readable_primary} signal."
     )
 
@@ -1488,7 +1485,7 @@ def failure_signal_text(
         )
     if dimension_key == "timing-fragility":
         return (
-            f"timing-fragility: if the effect only appears during {time_window} and disappears outside that window, "
+            f"timing-fragility: if the effect only appears {time_window} and disappears outside that window, "
             f"the mechanism is too timing-dependent."
         )
     if dimension_key == "data-dependency":
@@ -1604,13 +1601,17 @@ def render_applied_techniques(grouped: dict[str, list[str]]) -> list[str]:
     return lines
 
 
-def decision_summary_lines(top_bets: list[Bet], mode: str) -> list[str]:
+def decision_summary_lines(top_bets: list[Bet], mode: str, applied_entries: list[str] | None = None) -> list[str]:
     if not top_bets:
         return []
     count = len(top_bets)
     noun = "hypothesis" if count == 1 else "hypotheses"
     lines = [f"- shortlist-size: {count} prioritized {noun}"]
     lines.append(f"- recommended-next-step: Start with H1: {shorten(clean_phrase(top_bets[0].candidate.idea), 12)}")
+    if applied_entries and any(entry.strip() == "meta::contextual parallel planning" for entry in applied_entries):
+        lines.append(
+            "- parallel-reflection: A bounded second-opinion plan was prepared because the brief looked dense enough to benefit from multiple passes."
+        )
     if mode == "deep" and top_bets[0].deep_review:
         lines.append(f"- strongest-objection-first: {shorten(top_bets[0].deep_review.strongest_objection, 16)}")
     return lines
@@ -1816,7 +1817,7 @@ def main() -> None:
 
     print("# Compound Packet\n")
     print_section("Applied Techniques", render_applied_techniques(applied_techniques))
-    print_section("Decision Summary", decision_summary_lines(top_bets, args.mode))
+    print_section("Decision Summary", decision_summary_lines(top_bets, args.mode, args.applied_technique))
     print_hypotheses_to_test(
         top_bets,
         audience=brief_sections["audience"],

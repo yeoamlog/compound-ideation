@@ -1,12 +1,12 @@
 # Compound Ideation
 
-`compound-ideation` is a Codex-native skill bundle for turning a messy phenomenon, problem, or note pile into the right next shape: structured keywords, concrete bullet ideas, or a small decision-ready shortlist.
+`compound-ideation` is a Codex-native skill bundle for turning a messy phenomenon, problem, or note pile into the right next shape: a structured frame, concrete bullet ideas, or a small shortlist when you are ready to narrow.
 
 License: [MIT](LICENSE)
 
 ## What It Does
 
-Instead of stopping at brainstorming, it pushes work through:
+It can move work through:
 
 - structure
 - exploration
@@ -17,7 +17,7 @@ Instead of stopping at brainstorming, it pushes work through:
 
 - if you remember one name, use `compound-ideation`
 - if you want the shortest version, use `ideate`
-- use `compound-ideation` when you want the whole process from messy problem to a useful next output
+- use `compound-ideation` when you want the whole process from messy problem to structure, ideas, or a shortlist
 - use `synth` when you already have clusters, tradeoffs, or a shortlist and want compression
 - use `axis` only when you want stage-level control and the problem still feels flat
 
@@ -42,13 +42,44 @@ If you want to remove the links later:
 bash scripts/uninstall_from_codex.sh
 ```
 
-## Agent Reality
+## Advanced Mechanics
 
+- `ci-loop` is the backend orchestrator underneath `scripts/run-session.sh`
 - `scripts/run-loop.sh` is the real deterministic execution path today
-- files in `agents/` are optional role prompts for extra manual or parallel passes
-- `ci-loop` does not auto-spawn those agents by itself right now
-- if you do nothing special, the loop still works through the scripts under `skills/*/scripts`
+- `scripts/plan_parallel_mode.py` selects bounded second-pass prompts when the request is dense enough
+- `scripts/build_parallel_handoffs.py` turns the selected passes into compact sub-agent instructions
+- `scripts/merge_parallel_notes.py` merges second-pass note files back into one integration view
+- files in `agents/` are optional role prompts, not auto-run workers
+- `--parallel auto` writes `04-parallel-plan.md`, `04-parallel-handoffs.md`, and `04-parallel-notes/`
+- if you do spawn real workers, keep the pass bounded and follow the loop docs
 - if you want a deeper critique pass, use `synth` in `deep` mode instead of assuming hidden CoT exists
+
+## What Files Actually Matter
+
+If you are maintaining or evaluating this plugin, keep your attention on these first:
+
+- `README.md` = the public entry and operator-facing quick start
+- `skills/compound-ideation/SKILL.md` = the public front door and auto-route contract
+- `scripts/skill-help.sh` = the shortest operator help surface
+- `scripts/run-session.sh` = the shortest deterministic command
+- `scripts/run-loop.sh` = the real execution path underneath
+- `scripts/plan_parallel_mode.py` = density-aware second-pass selector
+- `scripts/build_parallel_handoffs.py` = compact handoff builder for selected parallel passes
+- `scripts/merge_parallel_notes.py` = merge view for selected parallel note files
+- `skills/compound-ideation-loop/SKILL.md` = the orchestration contract
+- `skills/compound-synthesis/SKILL.md` = the final compression contract
+- `skills/compound-ideation-loop/references/quick-trigger-guide.md` = the operator wording and trigger rules
+- `skills/compound-ideation-loop/references/pipeline.md` = the rationale for the sequence
+- `skills/compound-ideation-loop/references/parallel-execution.md` = the safest first real worker policy
+
+Treat these as advanced or optional:
+
+- `agents/*.md` = optional second-pass prompts, not auto-run workers
+- most `skills/*/references/*.md` = advanced reference material, not the default surface
+- `examples/showcase/` = proof-of-use and landing-page evidence
+- `examples/sessions/` = legacy or private-style examples, not the core product surface
+
+If this repo still feels too large, reduce the visible surface before adding new techniques.
 
 ## Quick Start
 
@@ -56,9 +87,15 @@ The intended flow is simple:
 
 1. ask in natural language
 2. run one command only if you want deterministic file output
-3. open the final packet and start with H1
+3. open the output and start with the summary
 
 Copyable examples come first. The visual strip is optional proof-of-use and lives lower in the README under Showcase.
+
+If the context is thin, the front door should ask for these three things first:
+
+- what phenomenon or problem we are actually working on
+- whether you want `structure`, `explore`, or `decide`
+- the one constraint that matters most
 
 If you only want one public trigger, use this kind of prompt:
 
@@ -72,13 +109,14 @@ Or:
 compound-ideation로 이 메모 뭉치를 bullet ideas로 발산해줘.
 ```
 
+Or:
+
+```text
+이 현상을 그냥 브레인스토밍하지 말고 뭘 먼저 검증할지 좁혀줘.
+```
+
 You do not need to know `axis`, `tradeoff`, or `synth` for normal use.
 Pure `해줘` by itself is too ambiguous, but once you include the subject, the full process can be the default.
-If the context is thin, the front door should ask for:
-
-- what phenomenon or problem we are actually working on
-- whether you want `structure`, `explore`, or `decide`
-- the one constraint that matters most
 
 Help:
 
@@ -101,13 +139,38 @@ bash scripts/start-session.sh my-session
 Shortest deterministic run:
 
 ```bash
-bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep
+bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep --parallel auto
+```
+
+Stage-only deterministic runs:
+
+```bash
+bash scripts/run-session.sh /path/to/my-session --shape structure
+bash scripts/run-session.sh /path/to/my-session --shape explore
 ```
 
 Bundle audit:
 
 ```bash
 python3 scripts/redteam_skill_bundle.py
+```
+
+Surface audit:
+
+```bash
+python3 scripts/audit_surface.py
+```
+
+Parallel planning audit:
+
+```bash
+python3 scripts/plan_parallel_mode.py --brief /path/to/00-brief.md --ideas /path/to/09-idea-bank.md --tradeoff-seeds /path/to/18-tradeoff-seeds.md --parallel auto
+```
+
+Parallel merge view:
+
+```bash
+python3 scripts/merge_parallel_notes.py --notes-dir /path/to/my-session/04-parallel-notes
 ```
 
 Public-safe standalone export:
@@ -127,7 +190,14 @@ ideate로 이 문제를 먼저 구조화해줘.
 2. Deterministic run
 
 ```bash
-bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep
+bash scripts/run-session.sh /path/to/my-session --budget low --synth-mode deep --parallel auto
+```
+
+If you only want the earlier shape:
+
+```bash
+bash scripts/run-session.sh /path/to/my-session --shape structure
+bash scripts/run-session.sh /path/to/my-session --shape explore
 ```
 
 3. Read the packet
@@ -144,14 +214,13 @@ bash scripts/run-loop.sh --brief ... --ideas ... --tradeoff-seeds ... --out-dir 
 
 ## What To Say
 
-- `ideate로 이 문제를 검증 shortlist와 cheap test까지 정리해줘`
+- `ideate로 이 문제를 먼저 구조화해줘. actor, tension, unknown만 뽑아줘`
+- `이 문제를 한 문단으로 정리하고 핵심 키워드만 추려줘`
 - `compound-ideation로 이 메모 뭉치를 bullet ideas로 발산해줘`
+- `이 문제를 여러 관점으로 넓혀서 아이디어 후보를 뽑아줘`
 - `이 현상을 그냥 브레인스토밍하지 말고 뭘 먼저 검증할지 좁혀줘`
-- `이 메모 뭉치를 같이 생각해서 다음 실험 2개까지 뽑아줘`
-- `ci-loop로 이 현상을 검증 shortlist까지 밀어줘`
-- `axis부터 열고 tradeoff랑 synth까지 가줘`
-- `synth로 지금 나온 cluster, tradeoff, specificity를 압축해줘`
-- `synth deep로 strongest objection까지 포함해서 다시 압축해줘`
+- `이 메모 뭉치를 같이 생각해서 다음 실험만 추려줘`
+- `이 문제를 깊게 생각해서 strongest objection과 cheapest test까지 붙여줘`
 
 ## Before And After
 

@@ -7,12 +7,12 @@ SESSION_DIR="."
 usage() {
   cat <<'EOF'
 Usage:
-  scripts/run-session.sh [session-dir] [--budget low|medium|high] [--synth-mode standard|deep] [--top-k <n>] [--skip-axis]
+  scripts/run-session.sh [session-dir] [--budget low|medium|high] [--shape structure|explore|decide] [--synth-mode standard|deep] [--top-k <n>] [--skip-axis] [--parallel auto|off|force]
 
 Expected files inside session-dir:
-  - 00-brief.md
-  - 09-idea-bank.md
-  - 18-tradeoff-seeds.md
+  - shape=structure: 00-brief.md
+  - shape=explore: 00-brief.md, 09-idea-bank.md
+  - shape=decide: 00-brief.md, 09-idea-bank.md, 18-tradeoff-seeds.md
 
 Outputs are written back into the same session-dir.
 EOF
@@ -50,16 +50,46 @@ done
 BRIEF="$SESSION_DIR/00-brief.md"
 IDEAS="$SESSION_DIR/09-idea-bank.md"
 TRADEOFFS="$SESSION_DIR/18-tradeoff-seeds.md"
+SHAPE="decide"
 
-missing=()
-for path in "$BRIEF" "$IDEAS" "$TRADEOFFS"; do
-  if [[ ! -f "$path" ]]; then
-    missing+=("$path")
+for ((i=0; i<${#ARGS[@]}; i++)); do
+  if [[ "${ARGS[$i]}" == "--shape" && $((i + 1)) -lt ${#ARGS[@]} ]]; then
+    SHAPE="${ARGS[$((i + 1))]}"
   fi
 done
 
+missing=()
+case "$SHAPE" in
+  structure)
+    for path in "$BRIEF"; do
+      if [[ ! -f "$path" ]]; then
+        missing+=("$path")
+      fi
+    done
+    ;;
+  explore)
+    for path in "$BRIEF" "$IDEAS"; do
+      if [[ ! -f "$path" ]]; then
+        missing+=("$path")
+      fi
+    done
+    ;;
+  decide)
+    for path in "$BRIEF" "$IDEAS" "$TRADEOFFS"; do
+      if [[ ! -f "$path" ]]; then
+        missing+=("$path")
+      fi
+    done
+    ;;
+  *)
+    echo "Unknown shape: $SHAPE" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
+
 if (( ${#missing[@]} > 0 )); then
-  echo "Session directory is missing required files:" >&2
+  echo "Session directory is missing required files for shape '$SHAPE':" >&2
   printf '  - %s\n' "${missing[@]}" >&2
   echo "Run scripts/start-session.sh first, or point to a valid session directory." >&2
   exit 1

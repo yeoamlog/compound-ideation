@@ -25,10 +25,12 @@ If the user gives a phenomenon, problem, note pile, or messy idea field, treat i
 
 - Do not make the user name `axis`, `tradeoff`, or `synth` unless they explicitly want stage-level control.
 - If the user says a vague version of "brainstorm this" but still supplies the subject, route automatically.
-- If the request is low-context, ask up to 3 short intake questions:
+- If the request is low-context, ask up to 3 short intake questions before choosing a stage:
   - what phenomenon/problem are we actually working on?
   - do you want `structure`, `explore`, or `decide` as the output shape?
   - what constraint matters most right now?
+- If the problem is dense, multi-actor, or note-heavy, prefer bounded parallel second passes instead of one long monologue.
+- Keep the front door focused on intake, the path, and the output shape; leave handoff mechanics to the loop docs.
 - If the request names no output shape, choose one automatically:
   - thin context -> start in `structure`
   - messy notes or raw ideation -> default to `explore`
@@ -36,14 +38,18 @@ If the user gives a phenomenon, problem, note pile, or messy idea field, treat i
 - If the user asks for more depth, stronger objections, or a deeper second pass, prefer `synth deep`.
 - If the user only says `해줘` with no subject at all, ask one clarification question.
 - Before doing substantial work, briefly tell the user the path you are taking, for example: `structure -> explore -> pressure -> decide`.
+- When parallel passes are selected, tell the user the bounded path and the kinds of second opinions you are using.
+- If the user explicitly asks for parallel analysis, multiple viewpoints, or second opinions, keep the second-pass plan bounded and the deterministic core authoritative.
 
 ## Public Trigger Examples
 
 - `ideate로 이 문제를 먼저 구조화해줘. actor, tension, unknown만 뽑아줘`
+- `이 문제를 한 문단으로 정리하고 핵심 키워드만 추려줘`
 - `compound-ideation로 이 메모 뭉치를 명확한 불렛포인트 아이디어로 발산해줘`
+- `이 문제를 여러 관점으로 넓혀서 아이디어 후보를 뽑아줘`
 - `이 현상을 그냥 브레인스토밍하지 말고 뭘 먼저 검증할지 좁혀줘`
-- `이 메모 뭉치를 같이 생각해서 다음 실험 2개까지 뽑아줘`
-- `이 문제를 깊게 생각해서 strongest objection까지 붙여줘`
+- `이 메모 뭉치를 같이 생각해서 다음 실험만 추려줘`
+- `이 문제를 깊게 생각해서 strongest objection과 cheapest test까지 붙여줘`
 
 ## Advanced Handles
 

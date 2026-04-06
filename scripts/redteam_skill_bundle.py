@@ -38,6 +38,10 @@ def main() -> None:
     license_path = PLUGIN_ROOT / "LICENSE"
     export_script = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
     run_session_script = PLUGIN_ROOT / "scripts" / "run-session.sh"
+    surface_audit_script = PLUGIN_ROOT / "scripts" / "audit_surface.py"
+    parallel_planner_script = PLUGIN_ROOT / "scripts" / "plan_parallel_mode.py"
+    parallel_handoff_script = PLUGIN_ROOT / "scripts" / "build_parallel_handoffs.py"
+    parallel_merge_script = PLUGIN_ROOT / "scripts" / "merge_parallel_notes.py"
     root_readme = PLUGIN_ROOT.parent.parent / "README.md" if in_monorepo_layout() else PLUGIN_ROOT / "README.md"
     plugin_readme = PLUGIN_ROOT / "README.md"
     plugin_gitignore = PLUGIN_ROOT / ".gitignore"
@@ -66,6 +70,14 @@ def main() -> None:
         failures.append("export-public-repo.sh is missing")
     if not run_session_script.exists():
         failures.append("run-session.sh is missing")
+    if not surface_audit_script.exists():
+        failures.append("audit_surface.py is missing")
+    if not parallel_planner_script.exists():
+        failures.append("plan_parallel_mode.py is missing")
+    if not parallel_handoff_script.exists():
+        failures.append("build_parallel_handoffs.py is missing")
+    if not parallel_merge_script.exists():
+        failures.append("merge_parallel_notes.py is missing")
     if in_monorepo_layout() and not root_readme.exists():
         failures.append("repo root README.md is missing")
     elif in_monorepo_layout():
@@ -96,6 +108,16 @@ def main() -> None:
             failures.append("plugin README.md is missing the beginner trigger contract")
         if "what phenomenon or problem" not in plugin_readme_text:
             failures.append("plugin README.md is missing the low-context intake contract")
+        if "## What Files Actually Matter" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the maintainer-facing active-surface section")
+        if "examples/sessions/" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the legacy example warning")
+        if "plan_parallel_mode.py" not in plugin_readme_text or "--parallel auto" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the contextual parallel mode guidance")
+        if "build_parallel_handoffs.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the parallel handoff builder guidance")
+        if "merge_parallel_notes.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the parallel merge guidance")
         if "compound-ideation" not in plugin_readme_text:
             failures.append("plugin README.md does not expose the new plugin name")
         if "classick-compound-ideation" in plugin_readme_text:
@@ -114,6 +136,8 @@ def main() -> None:
             failures.append("plugin README.md is missing the explicit installed skill callout")
         if "PUBLIC_RELEASE_CHECKLIST.md" not in plugin_readme_text:
             failures.append("plugin README.md is missing the public release checklist link")
+        if "audit_surface.py" not in plugin_readme_text:
+            failures.append("plugin README.md is missing the surface audit command")
         if "/Users/jhyuck/Classick/" in plugin_readme_text:
             failures.append("plugin README.md still contains local absolute paths instead of GitHub-friendly relative links")
     if not plugin_gitignore.exists():
@@ -192,6 +216,12 @@ def main() -> None:
         failures.append("skill-help loop output is missing ci-loop guidance")
     if "scripts/run-session.sh" not in help_result.stdout:
         failures.append("skill-help loop output is missing the shorter session command")
+    if "plan_parallel_mode.py" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the parallel planner")
+    if "build_parallel_handoffs.py" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the parallel handoff builder")
+    if "merge_parallel_notes.py" not in help_result.stdout:
+        failures.append("skill-help loop output is missing the parallel merge helper")
     if "09-idea-bank.md" not in help_result.stdout or "18-tradeoff-seeds.md" not in help_result.stdout:
         failures.append("skill-help loop output is missing the current session input contract")
     front_door_help_result = run(["bash", str(PLUGIN_ROOT / "scripts" / "skill-help.sh"), "compound-ideation"])
@@ -203,6 +233,8 @@ def main() -> None:
         failures.append("skill-help compound-ideation output is missing the low-context intake prompts")
     if 'pure "해줘" is too ambiguous' not in front_door_help_result.stdout:
         failures.append("skill-help compound-ideation output is missing the ambiguity rule")
+    if "parallel하게 봐줘" not in front_door_help_result.stdout:
+        failures.append("skill-help compound-ideation output is missing the bounded parallel wording")
 
     with tempfile.TemporaryDirectory() as temp_dir_name:
         session_root = Path(temp_dir_name) / "sessions"
@@ -239,6 +271,17 @@ def main() -> None:
     if eval_result.returncode != 0:
         failures.append(f"eval harness failed:\n{eval_result.stdout}{eval_result.stderr}")
 
+    surface_audit_result = run(
+        [
+            "python3",
+            "-B",
+            str(surface_audit_script),
+            "--fail-on-uncategorized",
+        ]
+    )
+    if surface_audit_result.returncode != 0:
+        failures.append(f"surface audit failed:\n{surface_audit_result.stdout}{surface_audit_result.stderr}")
+
     fixture_root = PLUGIN_ROOT / "tests" / "fixtures" / "weekly-review"
     with tempfile.TemporaryDirectory() as temp_dir_name:
         out_dir = Path(temp_dir_name) / "run-loop"
@@ -262,6 +305,19 @@ def main() -> None:
             failures.append(f"run-loop.sh failed:\n{loop_result.stdout}{loop_result.stderr}")
         else:
             packet_path = out_dir / "30-compound-packet.md"
+            parallel_plan_path = out_dir / "04-parallel-plan.md"
+            parallel_handoff_path = out_dir / "04-parallel-handoffs.md"
+            parallel_notes_dir = out_dir / "04-parallel-notes"
+            if not parallel_plan_path.exists():
+                failures.append("run-loop.sh did not emit 04-parallel-plan.md")
+            elif "# Parallel Mode Plan" not in parallel_plan_path.read_text():
+                failures.append("parallel plan artifact does not contain the expected header")
+            if not parallel_handoff_path.exists():
+                failures.append("run-loop.sh did not emit 04-parallel-handoffs.md")
+            elif "# Parallel Agent Handoffs" not in parallel_handoff_path.read_text():
+                failures.append("parallel handoff artifact does not contain the expected header")
+            if not parallel_notes_dir.exists():
+                failures.append("run-loop.sh did not create 04-parallel-notes/")
             if not packet_path.exists():
                 failures.append("run-loop.sh did not emit 30-compound-packet.md")
             else:

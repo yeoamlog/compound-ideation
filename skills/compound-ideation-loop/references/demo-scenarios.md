@@ -63,3 +63,19 @@ Use this when:
 Expected route:
 
 - `decide`
+
+## 5. Dense Problem, Real Second Opinions
+
+Say:
+
+- `이 문제를 parallel하게 봐줘. 필요한 second pass만 골라서 tradeoff랑 synthesis 쪽부터 독립 의견을 붙여줘`
+
+Use this when:
+
+- the problem is dense enough that one long monologue feels risky
+- you want independent critique without spawning every possible worker
+
+Expected route:
+
+- `structure -> explore -> pressure -> decide`
+- selected parallel passes first: `tradeoff-analyst`, then `synthesis-editor`

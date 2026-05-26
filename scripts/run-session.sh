@@ -46,7 +46,7 @@ if not path.exists():
     print("")
 else:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         print("")
     else:

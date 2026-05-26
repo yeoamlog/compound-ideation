@@ -480,7 +480,7 @@ def parse_axis_map(path: str | None) -> dict[str, AxisEntry]:
         current_why = ""
         current_values = ()
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if not stripped or stripped.startswith("# "):
             continue
@@ -524,7 +524,7 @@ def parse_tradeoffs(path: str) -> list[Tradeoff]:
     tradeoffs: list[Tradeoff] = []
     next_id = 1
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if not stripped or stripped.startswith("#"):
             continue
@@ -578,7 +578,7 @@ def parse_specificity_hooks(path: str | None) -> list[SpecificityHook]:
     next_id = 1
     legacy_pattern = re.compile(r"^- score=(\d+)\s+signals=([^:]+)::\s+(.+)$")
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if not stripped.startswith("- "):
             continue

@@ -5,6 +5,7 @@ import argparse
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,7 @@ CLUSTER_SCRIPT = PLUGIN_ROOT / "skills/idea-clusterer/scripts/cluster_markdown_i
 SPECIFICITY_SCRIPT = PLUGIN_ROOT / "skills/specificity-distiller/scripts/extract_specificity.py"
 TRADEOFF_SCRIPT = PLUGIN_ROOT / "skills/triz-tradeoff-finder/scripts/build_tradeoff_canvas.py"
 SYNTHESIS_SCRIPT = PLUGIN_ROOT / "skills/compound-synthesis/scripts/render_compound_packet.py"
+PYTHON = sys.executable
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,9 @@ SCENARIOS = (
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return subprocess.run(command, capture_output=True, text=True, check=False, env=env)
+    env["PYTHONUTF8"] = "1"
+    normalized = [PYTHON, *command[1:]] if command and command[0] == "python3" else command
+    return subprocess.run(normalized, capture_output=True, encoding="utf-8", check=False, env=env)
 
 
 def extract_budget_packet(output: str) -> list[str]:
@@ -66,10 +70,10 @@ def emit_artifacts(scenario_dir: Path, temp_dir: Path) -> dict[str, Path]:
     specificity = temp_dir / "15-specificity.md"
     tradeoffs = temp_dir / "20-tradeoffs.md"
 
-    axes.write_text(run(["python3", "-B", str(AXIS_SCRIPT), str(brief)]).stdout)
-    clusters.write_text(run(["python3", "-B", str(CLUSTER_SCRIPT), str(ideas)]).stdout)
-    specificity.write_text(run(["python3", "-B", str(SPECIFICITY_SCRIPT), str(ideas)]).stdout)
-    tradeoffs.write_text(run(["python3", "-B", str(TRADEOFF_SCRIPT), str(raw_tradeoffs)]).stdout)
+    axes.write_text(run(["python3", "-B", str(AXIS_SCRIPT), str(brief)]).stdout, encoding="utf-8")
+    clusters.write_text(run(["python3", "-B", str(CLUSTER_SCRIPT), str(ideas)]).stdout, encoding="utf-8")
+    specificity.write_text(run(["python3", "-B", str(SPECIFICITY_SCRIPT), str(ideas)]).stdout, encoding="utf-8")
+    tradeoffs.write_text(run(["python3", "-B", str(TRADEOFF_SCRIPT), str(raw_tradeoffs)]).stdout, encoding="utf-8")
 
     return {
         "brief": brief,

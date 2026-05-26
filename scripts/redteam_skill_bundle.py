@@ -4,11 +4,14 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+PYTHON = sys.executable
+BASH = ["bash", "--noprofile", "--norc"]
 CORE_SKILLS = (
     "compound-ideation",
     "compound-ideation-loop",
@@ -19,12 +22,47 @@ CORE_SKILLS = (
 )
 
 
+def bash_path(path: Path | str) -> str:
+    resolved = Path(path).resolve()
+    if os.name != "nt":
+        return str(resolved)
+
+    posix_path = resolved.as_posix()
+    if len(posix_path) >= 3 and posix_path[1:3] == ":/":
+        drive = posix_path[0].lower()
+        return f"/mnt/{drive}{posix_path[2:]}"
+    return posix_path
+
+
+def normalize_command(command: list[str]) -> list[str]:
+    if not command:
+        return command
+    if command[0] == "python3":
+        return [PYTHON, *command[1:]]
+    if command[0] == "bash":
+        return [*BASH] + [
+            bash_path(value) if isinstance(value, str) and len(value) >= 3 and value[1:3] in (":\\", ":/") else value
+            for value in command[1:]
+        ]
+    return command
+
+
 def run(command: list[str], env_overrides: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONUTF8"] = "1"
     if env_overrides:
         env.update(env_overrides)
-    return subprocess.run(command, capture_output=True, text=True, check=False, env=env)
+    if command and command[0] == "bash":
+        wsl_env_entries = [entry for entry in env.get("WSLENV", "").split(":") if entry]
+        for key in ("COMPOUND_IDEATION_PROFILE_HOME", "COMPOUND_IDEATION_HOME", "CLASSICK_COMPOUND_IDEATION_HOME"):
+            if key in env:
+                entry = f"{key}/p"
+                if entry not in wsl_env_entries:
+                    wsl_env_entries.append(entry)
+        if wsl_env_entries:
+            env["WSLENV"] = ":".join(wsl_env_entries)
+    return subprocess.run(normalize_command(command), capture_output=True, encoding="utf-8", check=False, env=env)
 
 
 def in_monorepo_layout() -> bool:
@@ -41,7 +79,7 @@ def main() -> None:
     warnings: list[str] = []
 
     plugin_json_path = PLUGIN_ROOT / ".codex-plugin" / "plugin.json"
-    plugin_json = json.loads(plugin_json_path.read_text())
+    plugin_json = json.loads(plugin_json_path.read_text(encoding="utf-8"))
     license_path = PLUGIN_ROOT / "LICENSE"
     export_script = PLUGIN_ROOT / "scripts" / "export-public-repo.sh"
     run_session_script = PLUGIN_ROOT / "scripts" / "run-session.sh"
@@ -65,16 +103,22 @@ def main() -> None:
     prompt_recipes_path = PLUGIN_ROOT / "examples" / "prompt-recipes.md"
     tradeoff_seed_template = PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md"
 
-    if "[TODO:" in plugin_json_path.read_text():
+    if "[TODO:" in plugin_json_path.read_text(encoding="utf-8"):
         failures.append("plugin.json still contains TODO placeholders")
     if not str(plugin_json.get("repository", "")).startswith("https://github.com/"):
         failures.append("plugin.json repository is not set to a GitHub URL")
+    if "yeoamlog/compound-ideation" not in str(plugin_json.get("repository", "")):
+        failures.append("plugin.json repository does not point to the public compound-ideation repo")
+    if "yeoamlog/compound-ideation" not in str(plugin_json.get("homepage", "")):
+        failures.append("plugin.json homepage does not point to the public compound-ideation repo")
+    if "yeoamlog/compound-ideation" not in str(plugin_json.get("interface", {}).get("websiteURL", "")):
+        failures.append("plugin.json websiteURL does not point to the public compound-ideation repo")
     if plugin_json.get("license") != "MIT":
         failures.append("plugin.json license is not set to MIT")
     if not license_path.exists():
         failures.append("plugin LICENSE file is missing")
     else:
-        license_text = license_path.read_text()
+        license_text = license_path.read_text(encoding="utf-8")
         if "MIT License" not in license_text or "Permission is hereby granted" not in license_text:
             failures.append("plugin LICENSE file does not contain the expected MIT text")
     if not export_script.exists():
@@ -100,7 +144,7 @@ def main() -> None:
     if in_monorepo_layout() and not root_readme.exists():
         failures.append("repo root README.md is missing")
     elif in_monorepo_layout():
-        root_readme_text = root_readme.read_text()
+        root_readme_text = root_readme.read_text(encoding="utf-8")
         if "compound-ideation" not in root_readme_text:
             failures.append("repo root README.md does not expose the plugin landing surface")
         if "say `ideate로 이 문제를 먼저 구조화해줘`" not in root_readme_text:
@@ -116,7 +160,7 @@ def main() -> None:
     if not plugin_readme.exists():
         failures.append("plugin README.md is missing")
     else:
-        plugin_readme_text = plugin_readme.read_text()
+        plugin_readme_text = plugin_readme.read_text(encoding="utf-8")
         if "ci-loop" not in plugin_readme_text or "run-session.sh" not in plugin_readme_text:
             failures.append("plugin README.md is missing ci-loop or run-session guidance")
         if "ideate" not in plugin_readme_text:
@@ -172,13 +216,13 @@ def main() -> None:
     if not plugin_gitignore.exists():
         failures.append("plugin .gitignore is missing")
     else:
-        plugin_gitignore_text = plugin_gitignore.read_text()
+        plugin_gitignore_text = plugin_gitignore.read_text(encoding="utf-8")
         if "__pycache__/" not in plugin_gitignore_text or ".compound-ideation/" not in plugin_gitignore_text:
             failures.append("plugin .gitignore is missing runtime/cache ignore rules")
     if not public_release_checklist.exists():
         failures.append("PUBLIC_RELEASE_CHECKLIST.md is missing")
     else:
-        checklist_text = public_release_checklist.read_text()
+        checklist_text = public_release_checklist.read_text(encoding="utf-8")
         if "Do Not Copy" not in checklist_text or "examples/sessions/" not in checklist_text:
             failures.append("PUBLIC_RELEASE_CHECKLIST.md is missing the public exclusion list")
         if "scripts/redteam_skill_bundle.py" not in checklist_text:
@@ -186,7 +230,7 @@ def main() -> None:
     if not showcase_packet.exists():
         failures.append("showcase packet is missing from examples/showcase/weekly-review")
     else:
-        showcase_text = showcase_packet.read_text()
+        showcase_text = showcase_packet.read_text(encoding="utf-8")
         if "## Applied Techniques" not in showcase_text or "## Hypotheses To Test" not in showcase_text:
             failures.append("showcase packet does not contain the expected stage trace and synthesis output")
         if "Run the smallest useful version" not in showcase_text:
@@ -196,25 +240,25 @@ def main() -> None:
     if not visual_strip_path.exists():
         failures.append("showcase visual strip is missing")
     else:
-        visual_strip_text = visual_strip_path.read_text()
+        visual_strip_text = visual_strip_path.read_text(encoding="utf-8")
         if "<svg" not in visual_strip_text or "compound-ideation" not in visual_strip_text:
             failures.append("showcase visual strip does not look like the expected proof-of-use asset")
     if not transcript_path.exists():
         failures.append("showcase terminal transcript is missing")
-    elif "## 2. Run The Deterministic Loop" not in transcript_path.read_text():
+    elif "## 2. Run The Deterministic Loop" not in transcript_path.read_text(encoding="utf-8"):
         failures.append("showcase terminal transcript is missing the deterministic loop step")
     if not before_after_path.exists():
         failures.append("showcase before-after snapshot is missing")
-    elif "## The Useful Compression" not in before_after_path.read_text():
+    elif "## The Useful Compression" not in before_after_path.read_text(encoding="utf-8"):
         failures.append("showcase before-after snapshot is missing the compression section")
     if not cast_path.exists():
         failures.append("showcase run-loop.cast is missing")
-    elif '"version": 2' not in cast_path.read_text():
+    elif '"version": 2' not in cast_path.read_text(encoding="utf-8"):
         failures.append("showcase run-loop.cast is not a v2 cast file")
     if not prompt_recipes_path.exists():
         failures.append("prompt-recipes.md is missing")
     else:
-        prompt_recipes_text = prompt_recipes_path.read_text()
+        prompt_recipes_text = prompt_recipes_path.read_text(encoding="utf-8")
         if "## Recipe 0: One Name Only" not in prompt_recipes_text:
             failures.append("prompt-recipes.md is missing the one-name recipe")
         if "ideate로 이 문제를 먼저 구조화해줘" not in prompt_recipes_text:
@@ -231,10 +275,10 @@ def main() -> None:
         if not openai_yaml.exists():
             failures.append(f"missing openai.yaml for {skill_name}")
 
-    loop_skill = (PLUGIN_ROOT / "skills" / "compound-ideation-loop" / "SKILL.md").read_text()
+    loop_skill = (PLUGIN_ROOT / "skills" / "compound-ideation-loop" / "SKILL.md").read_text(encoding="utf-8")
     if "ci-loop" not in loop_skill or "loop-help" not in loop_skill:
         failures.append("compound-ideation-loop SKILL.md is missing the shorthand trigger surface")
-    front_door_skill = (PLUGIN_ROOT / "skills" / "compound-ideation" / "SKILL.md").read_text()
+    front_door_skill = (PLUGIN_ROOT / "skills" / "compound-ideation" / "SKILL.md").read_text(encoding="utf-8")
     if "public front door" not in front_door_skill or "Do not make the user name `axis`, `tradeoff`, or `synth`" not in front_door_skill:
         failures.append("compound-ideation SKILL.md is missing the beginner front-door contract")
     if "`ideate` -> short public handle for `compound-ideation`" not in front_door_skill:
@@ -306,13 +350,16 @@ def main() -> None:
                 if (session_dir / filename).exists():
                     failures.append(f"start-session.sh still scaffolds legacy file {filename}")
             (session_dir / "00-brief.md").write_text(
-                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n\n## Constraints\n- Must stay lightweight.\n"
+                "# Ideation Brief\n\n## Goal\n- Turn messy notes into a shortlist.\n\n## Constraints\n- Must stay lightweight.\n",
+                encoding="utf-8",
             )
             (session_dir / "09-idea-bank.md").write_text(
-                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible beside the recommendation.\n"
+                "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Idea: Keep the original quote visible beside the recommendation.\n",
+                encoding="utf-8",
             )
             (session_dir / "18-tradeoff-seeds.md").write_text(
-                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n"
+                "# Tradeoff Seeds\n\n- speed of synthesis | trust in interpretation | summaries hide the source quote | time to next action\n",
+                encoding="utf-8",
             )
             run_session_result = run(
                 [
@@ -357,13 +404,16 @@ def main() -> None:
                 structure_session = session_root / "structure-only"
                 structure_session.mkdir()
                 (structure_session / "00-brief.md").write_text(
-                    "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n"
+                    "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n",
+                    encoding="utf-8",
                 )
                 (structure_session / "09-idea-bank.md").write_text(
-                    (PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text()
+                    (PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text(encoding="utf-8"),
+                    encoding="utf-8",
                 )
                 (structure_session / "18-tradeoff-seeds.md").write_text(
-                    (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+                    (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text(encoding="utf-8"),
+                    encoding="utf-8",
                 )
                 auto_route_result = run(
                     [
@@ -420,18 +470,18 @@ def main() -> None:
             parallel_notes_dir = out_dir / "04-parallel-notes"
             if not parallel_plan_path.exists():
                 failures.append("run-loop.sh did not emit 04-parallel-plan.md")
-            elif "# Parallel Mode Plan" not in parallel_plan_path.read_text():
+            elif "# Parallel Mode Plan" not in parallel_plan_path.read_text(encoding="utf-8"):
                 failures.append("parallel plan artifact does not contain the expected header")
             if not parallel_handoff_path.exists():
                 failures.append("run-loop.sh did not emit 04-parallel-handoffs.md")
-            elif "# Parallel Agent Handoffs" not in parallel_handoff_path.read_text():
+            elif "# Parallel Agent Handoffs" not in parallel_handoff_path.read_text(encoding="utf-8"):
                 failures.append("parallel handoff artifact does not contain the expected header")
             if not parallel_notes_dir.exists():
                 failures.append("run-loop.sh did not create 04-parallel-notes/")
             if not packet_path.exists():
                 failures.append("run-loop.sh did not emit 30-compound-packet.md")
             else:
-                packet_text = packet_path.read_text()
+                packet_text = packet_path.read_text(encoding="utf-8")
                 if "## Applied Techniques" not in packet_text or "## Hypotheses To Test" not in packet_text:
                     failures.append("run-loop packet is missing the trace or hypotheses section")
 

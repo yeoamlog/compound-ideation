@@ -106,7 +106,7 @@ def substantive_lines(path: Path | str) -> list[str]:
     source = Path(path)
     return [
         line.strip()
-        for line in source.read_text().splitlines()
+        for line in source.read_text(encoding="utf-8").splitlines()
         if is_substantive_text(line)
     ]
 
@@ -125,7 +125,7 @@ def iter_bullet_blocks(path: Path | str) -> list[list[str]]:
     blocks: list[list[str]] = []
     current: list[str] = []
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         if raw_line.startswith(("- ", "* ")):
             if current:
                 blocks.append(current)
@@ -214,7 +214,7 @@ def parse_markdown_sections(path: Path | str) -> dict[str, list[str]]:
     sections: dict[str, list[str]] = {}
     current: str | None = None
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if stripped.startswith("## "):
             current = normalize_heading(stripped[3:])
@@ -249,7 +249,7 @@ def _parse_idea_bank_records(path: Path | str, prefix: str) -> list[dict[str, ob
         sections.setdefault(current_block_section, []).append(list(current_block))
         current_block.clear()
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if stripped.startswith("## "):
             flush_block()
@@ -343,7 +343,7 @@ def _parse_cluster_report_records(path: Path | str, prefix: str) -> list[dict[st
                 seen_ideas.add(idea)
             current_member = None
 
-    for raw_line in Path(path).read_text().splitlines():
+    for raw_line in Path(path).read_text(encoding="utf-8").splitlines():
         stripped = raw_line.strip()
         if stripped.startswith("## Cluster ") and ":" in stripped:
             flush_member()

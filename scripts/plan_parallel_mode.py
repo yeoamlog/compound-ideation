@@ -87,7 +87,7 @@ CONTRADICTION_TERMS = (
 def read_text(path: str | None) -> str:
     if not path:
         return ""
-    return Path(path).read_text()
+    return Path(path).read_text(encoding="utf-8")
 
 
 def count_bullets(text: str) -> int:

@@ -14,7 +14,7 @@ def parse_note(path: Path) -> dict[str, object]:
     risks: list[str] = []
     current_section = ""
 
-    for raw_line in path.read_text().splitlines():
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if line.startswith("- agent:"):
             agent = line.split(":", 1)[1].strip()

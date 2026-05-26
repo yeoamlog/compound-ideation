@@ -5,9 +5,12 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from path_helpers import BASH, PYTHON, UTF8, bash_path
+
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 IN_MONOREPO_LAYOUT = PLUGIN_ROOT.parent.name == "plugins"
+PLUGIN_JSON = PLUGIN_ROOT / ".codex-plugin" / "plugin.json"
 REDTEAM_SCRIPT = PLUGIN_ROOT / "scripts" / "redteam_skill_bundle.py"
 HELP_SCRIPT = PLUGIN_ROOT / "scripts" / "skill-help.sh"
 START_SESSION_SCRIPT = PLUGIN_ROOT / "scripts" / "start-session.sh"
@@ -25,6 +28,7 @@ INFER_SHAPE_SCRIPT = PLUGIN_ROOT / "scripts" / "infer_session_shape.py"
 RESOLVE_DEFAULTS_SCRIPT = PLUGIN_ROOT / "scripts" / "resolve_user_defaults.py"
 LICENSE_FILE = PLUGIN_ROOT / "LICENSE"
 PLUGIN_GITIGNORE = PLUGIN_ROOT / ".gitignore"
+GITATTRIBUTES = PLUGIN_ROOT / ".gitattributes"
 PUBLIC_RELEASE_CHECKLIST = PLUGIN_ROOT / "PUBLIC_RELEASE_CHECKLIST.md"
 ROOT_README = (PLUGIN_ROOT.parent.parent / "README.md") if IN_MONOREPO_LAYOUT else (PLUGIN_ROOT / "README.md")
 PLUGIN_README = PLUGIN_ROOT / "README.md"
@@ -38,9 +42,26 @@ PROMPT_RECIPES = PLUGIN_ROOT / "examples" / "prompt-recipes.md"
 
 def run_command(command: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     merged_env = dict(os.environ)
+    merged_env.setdefault("PYTHONUTF8", "1")
     if env:
         merged_env.update(env)
-    return subprocess.run(command, capture_output=True, text=True, check=False, env=merged_env)
+    normalized = list(command)
+    if normalized and normalized[0] == "python3":
+        normalized[0] = PYTHON
+    elif normalized and normalized[0] == "bash":
+        wsl_env_entries = [entry for entry in merged_env.get("WSLENV", "").split(":") if entry]
+        for key in ("COMPOUND_IDEATION_PROFILE_HOME", "COMPOUND_IDEATION_HOME", "CLASSICK_COMPOUND_IDEATION_HOME"):
+            if key in merged_env:
+                entry = f"{key}/p"
+                if entry not in wsl_env_entries:
+                    wsl_env_entries.append(entry)
+        if wsl_env_entries:
+            merged_env["WSLENV"] = ":".join(wsl_env_entries)
+        normalized = [*BASH] + [
+            bash_path(value) if isinstance(value, str) and len(value) >= 3 and value[1:3] in (":\\", ":/") else value
+            for value in normalized[1:]
+        ]
+    return subprocess.run(normalized, capture_output=True, encoding=UTF8, check=False, env=merged_env)
 
 
 def default_project_slug() -> str:
@@ -70,6 +91,15 @@ class ProductizationTests(unittest.TestCase):
         self.assertIn("09-idea-bank.md", result.stdout)
         self.assertIn("18-tradeoff-seeds.md", result.stdout)
         self.assertIn(".compound-ideation/projects/<project>/memory.md", result.stdout)
+
+    def test_shell_scripts_are_declared_lf_for_windows_clones(self) -> None:
+        self.assertTrue(GITATTRIBUTES.exists())
+        self.assertIn("*.sh text eol=lf", GITATTRIBUTES.read_text(encoding=UTF8))
+
+    def test_plugin_manifest_points_to_public_repo(self) -> None:
+        manifest_text = PLUGIN_JSON.read_text(encoding=UTF8)
+        self.assertIn("https://github.com/yeoamlog/compound-ideation", manifest_text)
+        self.assertNotIn("https://github.com/yeoamlog/Classick", manifest_text)
 
     def test_front_door_help_script_exists(self) -> None:
         result = run_command(["bash", str(HELP_SCRIPT), "compound-ideation"])
@@ -137,8 +167,9 @@ class ProductizationTests(unittest.TestCase):
             self.assertTrue((memory_root / "memory.md").exists())
             self.assertTrue((memory_root / "state.json").exists())
             self.assertIn("- project-memory:", result.stdout)
-            self.assertIn("## Distilled Summary", (memory_root / "memory.md").read_text())
-            self.assertIn("## Survivors", (memory_root / "memory.md").read_text())
+            memory_text = (memory_root / "memory.md").read_text(encoding=UTF8)
+            self.assertIn("## Distilled Summary", memory_text)
+            self.assertIn("## Survivors", memory_text)
             self.assertIn("# Loop Run Complete", result.stdout)
             self.assertIn("- budget: low", result.stdout)
 
@@ -166,9 +197,11 @@ class ProductizationTests(unittest.TestCase):
             (session_dir / "00-brief.md").write_text(
                 "# Ideation Brief\n\n## Goal\n- Clarify the problem before narrowing.\n"
             )
-            (session_dir / "09-idea-bank.md").write_text((PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text())
+            (session_dir / "09-idea-bank.md").write_text(
+                (PLUGIN_ROOT / "assets" / "idea-bank-template.md").read_text(encoding=UTF8)
+            )
             (session_dir / "18-tradeoff-seeds.md").write_text(
-                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text(encoding=UTF8)
             )
             result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir)])
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -188,7 +221,7 @@ class ProductizationTests(unittest.TestCase):
                 "# Idea Bank\n\n## Raw Ideas\n- ID: I1\n  Lens: friction\n  Idea: Show the original quote beside every recommendation.\n"
             )
             (session_dir / "18-tradeoff-seeds.md").write_text(
-                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text()
+                (PLUGIN_ROOT / "assets" / "tradeoff-seeds-template.md").read_text(encoding=UTF8)
             )
             result = run_command(["bash", str(RUN_SESSION_SCRIPT), str(session_dir)])
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -248,7 +281,7 @@ class ProductizationTests(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
 
             memory_path = session_dir.parent / ".compound-ideation" / "projects" / default_project_slug() / "memory.md"
-            memory_text = memory_path.read_text()
+            memory_text = memory_path.read_text(encoding=UTF8)
             self.assertEqual(memory_text.count("### Hypothesis H1"), 1)
             self.assertIn("Keep the original quote visible beside the recommendation", memory_text)
 
@@ -306,7 +339,7 @@ class ProductizationTests(unittest.TestCase):
             profile_md = profile_home / "compound-ideation" / "profile.md"
             self.assertTrue(profile_json.exists())
             self.assertTrue(profile_md.exists())
-            profile_text = profile_md.read_text()
+            profile_text = profile_md.read_text(encoding=UTF8)
             self.assertIn("budget: low (2)", profile_text)
             self.assertIn("synth-mode: deep (2)", profile_text)
             self.assertIn("parallel: auto (2)", profile_text)
@@ -393,78 +426,89 @@ class ProductizationTests(unittest.TestCase):
         self.assertTrue(BEFORE_AFTER.exists())
         self.assertTrue(CAST_FILE.exists())
         self.assertTrue(PROMPT_RECIPES.exists())
+        plugin_readme_text = PLUGIN_README.read_text(encoding=UTF8)
+        license_text = LICENSE_FILE.read_text(encoding=UTF8)
+        gitignore_text = PLUGIN_GITIGNORE.read_text(encoding=UTF8)
+        checklist_text = PUBLIC_RELEASE_CHECKLIST.read_text(encoding=UTF8)
+        showcase_text = SHOWCASE_PACKET.read_text(encoding=UTF8)
+        visual_strip_text = VISUAL_STRIP.read_text(encoding=UTF8)
+        transcript_text = TRANSCRIPT.read_text(encoding=UTF8)
+        before_after_text = BEFORE_AFTER.read_text(encoding=UTF8)
+        cast_text = CAST_FILE.read_text(encoding=UTF8)
+        prompt_recipes_text = PROMPT_RECIPES.read_text(encoding=UTF8)
         if IN_MONOREPO_LAYOUT:
-            self.assertIn("compound-ideation", ROOT_README.read_text())
-            self.assertIn("say `ideate로 이 문제를 먼저 구조화해줘`", ROOT_README.read_text())
-            self.assertNotIn("classick-compound-ideation", ROOT_README.read_text())
-            self.assertNotIn("/Users/jhyuck/Classick/", ROOT_README.read_text())
-            self.assertIn("say `compound-ideation로 이 메모를 bullet ideas로 발산해줘`", ROOT_README.read_text())
-            self.assertIn("prompt-recipes.md", ROOT_README.read_text())
-            self.assertIn("terminal-transcript.md", ROOT_README.read_text())
-        self.assertIn("MIT License", LICENSE_FILE.read_text())
-        self.assertIn("Permission is hereby granted", LICENSE_FILE.read_text())
-        self.assertIn("ci-loop", PLUGIN_README.read_text())
-        self.assertIn("ideate", PLUGIN_README.read_text())
-        self.assertIn("compound-ideation", PLUGIN_README.read_text())
-        self.assertNotIn("classick-compound-ideation", PLUGIN_README.read_text())
-        self.assertNotIn("/Users/jhyuck/Classick/", PLUGIN_README.read_text())
-        self.assertIn("If you only want one public trigger", PLUGIN_README.read_text())
-        self.assertIn("You do not need to know `axis`, `tradeoff`, or `synth`", PLUGIN_README.read_text())
-        self.assertIn("what phenomenon or problem", PLUGIN_README.read_text())
-        self.assertIn("real deterministic execution path today", PLUGIN_README.read_text())
-        self.assertIn("## What Files Actually Matter", PLUGIN_README.read_text())
-        self.assertIn("examples/sessions/` = legacy or private-style examples", PLUGIN_README.read_text())
-        self.assertIn("agents/*.md` = optional second-pass prompts", PLUGIN_README.read_text())
-        self.assertIn("plan_parallel_mode.py", PLUGIN_README.read_text())
-        self.assertIn("build_parallel_handoffs.py", PLUGIN_README.read_text())
-        self.assertIn("merge_parallel_notes.py", PLUGIN_README.read_text())
-        self.assertIn("update_project_memory.py", PLUGIN_README.read_text())
-        self.assertIn("update_user_profile.py", PLUGIN_README.read_text())
-        self.assertIn("infer_session_shape.py", PLUGIN_README.read_text())
-        self.assertIn("resolve_user_defaults.py", PLUGIN_README.read_text())
-        self.assertIn("--parallel auto", PLUGIN_README.read_text())
-        self.assertIn("bash scripts/run-session.sh /path/to/my-session", PLUGIN_README.read_text())
-        self.assertIn("follow the loop docs", PLUGIN_README.read_text())
-        self.assertIn(".compound-ideation/projects/<project>/memory.md", PLUGIN_README.read_text())
-        self.assertIn("$CODEX_HOME/compound-ideation/profile.md", PLUGIN_README.read_text())
-        self.assertNotIn("tradeoff-analyst", PLUGIN_README.read_text())
-        self.assertNotIn("synthesis-editor", PLUGIN_README.read_text())
-        self.assertIn("License: [MIT](LICENSE)", PLUGIN_README.read_text())
-        self.assertIn("## Install In Codex", PLUGIN_README.read_text())
-        self.assertIn("install_to_codex.sh", PLUGIN_README.read_text())
-        self.assertIn("uninstall_from_codex.sh", PLUGIN_README.read_text())
-        self.assertIn("$compound-ideation", PLUGIN_README.read_text())
-        self.assertIn("run-loop-strip.svg", PLUGIN_README.read_text())
-        self.assertIn("prompt-recipes.md", PLUGIN_README.read_text())
-        self.assertIn("terminal-transcript.md", PLUGIN_README.read_text())
-        self.assertIn("PUBLIC_RELEASE_CHECKLIST.md", PLUGIN_README.read_text())
-        self.assertIn("export-public-repo.sh", PLUGIN_README.read_text())
-        self.assertIn("run-session.sh", PLUGIN_README.read_text())
-        self.assertIn("audit_surface.py", PLUGIN_README.read_text())
-        self.assertIn("__pycache__/", PLUGIN_GITIGNORE.read_text())
-        self.assertIn("examples/sessions/", PUBLIC_RELEASE_CHECKLIST.read_text())
-        self.assertIn("Do Not Copy", PUBLIC_RELEASE_CHECKLIST.read_text())
-        self.assertIn("export-public-repo.sh", PUBLIC_RELEASE_CHECKLIST.read_text())
-        self.assertIn("run-session.sh", PUBLIC_RELEASE_CHECKLIST.read_text())
-        self.assertIn("## Applied Techniques", SHOWCASE_PACKET.read_text())
-        self.assertIn("## Hypotheses To Test", SHOWCASE_PACKET.read_text())
+            root_readme_text = ROOT_README.read_text(encoding=UTF8)
+            self.assertIn("compound-ideation", root_readme_text)
+            self.assertIn("say `ideate로 이 문제를 먼저 구조화해줘`", root_readme_text)
+            self.assertNotIn("classick-compound-ideation", root_readme_text)
+            self.assertNotIn("/Users/jhyuck/Classick/", root_readme_text)
+            self.assertIn("say `compound-ideation로 이 메모를 bullet ideas로 발산해줘`", root_readme_text)
+            self.assertIn("prompt-recipes.md", root_readme_text)
+            self.assertIn("terminal-transcript.md", root_readme_text)
+        self.assertIn("MIT License", license_text)
+        self.assertIn("Permission is hereby granted", license_text)
+        self.assertIn("ci-loop", plugin_readme_text)
+        self.assertIn("ideate", plugin_readme_text)
+        self.assertIn("compound-ideation", plugin_readme_text)
+        self.assertNotIn("classick-compound-ideation", plugin_readme_text)
+        self.assertNotIn("/Users/jhyuck/Classick/", plugin_readme_text)
+        self.assertIn("If you only want one public trigger", plugin_readme_text)
+        self.assertIn("You do not need to know `axis`, `tradeoff`, or `synth`", plugin_readme_text)
+        self.assertIn("what phenomenon or problem", plugin_readme_text)
+        self.assertIn("real deterministic execution path today", plugin_readme_text)
+        self.assertIn("## What Files Actually Matter", plugin_readme_text)
+        self.assertIn("examples/sessions/` = legacy or private-style examples", plugin_readme_text)
+        self.assertIn("agents/*.md` = optional second-pass prompts", plugin_readme_text)
+        self.assertIn("plan_parallel_mode.py", plugin_readme_text)
+        self.assertIn("build_parallel_handoffs.py", plugin_readme_text)
+        self.assertIn("merge_parallel_notes.py", plugin_readme_text)
+        self.assertIn("update_project_memory.py", plugin_readme_text)
+        self.assertIn("update_user_profile.py", plugin_readme_text)
+        self.assertIn("infer_session_shape.py", plugin_readme_text)
+        self.assertIn("resolve_user_defaults.py", plugin_readme_text)
+        self.assertIn("--parallel auto", plugin_readme_text)
+        self.assertIn("bash scripts/run-session.sh /path/to/my-session", plugin_readme_text)
+        self.assertIn("follow the loop docs", plugin_readme_text)
+        self.assertIn(".compound-ideation/projects/<project>/memory.md", plugin_readme_text)
+        self.assertIn("$CODEX_HOME/compound-ideation/profile.md", plugin_readme_text)
+        self.assertNotIn("tradeoff-analyst", plugin_readme_text)
+        self.assertNotIn("synthesis-editor", plugin_readme_text)
+        self.assertIn("License: [MIT](LICENSE)", plugin_readme_text)
+        self.assertIn("## Install In Codex", plugin_readme_text)
+        self.assertIn("install_to_codex.sh", plugin_readme_text)
+        self.assertIn("uninstall_from_codex.sh", plugin_readme_text)
+        self.assertIn("$compound-ideation", plugin_readme_text)
+        self.assertIn("run-loop-strip.svg", plugin_readme_text)
+        self.assertIn("prompt-recipes.md", plugin_readme_text)
+        self.assertIn("terminal-transcript.md", plugin_readme_text)
+        self.assertIn("PUBLIC_RELEASE_CHECKLIST.md", plugin_readme_text)
+        self.assertIn("export-public-repo.sh", plugin_readme_text)
+        self.assertIn("run-session.sh", plugin_readme_text)
+        self.assertIn("audit_surface.py", plugin_readme_text)
+        self.assertIn("__pycache__/", gitignore_text)
+        self.assertIn("examples/sessions/", checklist_text)
+        self.assertIn("Do Not Copy", checklist_text)
+        self.assertIn("export-public-repo.sh", checklist_text)
+        self.assertIn("run-session.sh", checklist_text)
+        self.assertIn("## Applied Techniques", showcase_text)
+        self.assertIn("## Hypotheses To Test", showcase_text)
         self.assertLess(
-            SHOWCASE_PACKET.read_text().index("## Hypotheses To Test"),
-            SHOWCASE_PACKET.read_text().index("## Strong Clusters"),
+            showcase_text.index("## Hypotheses To Test"),
+            showcase_text.index("## Strong Clusters"),
         )
-        self.assertIn("Run the smallest useful version", SHOWCASE_PACKET.read_text())
-        self.assertNotIn("Prototype the thinnest version", SHOWCASE_PACKET.read_text())
-        self.assertIn("<svg", VISUAL_STRIP.read_text())
-        self.assertIn("compound-ideation", VISUAL_STRIP.read_text())
-        self.assertIn("Open the packet and start with H1", VISUAL_STRIP.read_text())
-        self.assertIn("## 2. Run The Deterministic Loop", TRANSCRIPT.read_text())
-        self.assertIn("## The Useful Compression", BEFORE_AFTER.read_text())
-        self.assertIn('"version": 2', CAST_FILE.read_text())
-        self.assertIn("## Recipe 0: One Name Only", PROMPT_RECIPES.read_text())
-        self.assertIn("ideate로 이 문제를 먼저 구조화해줘", PROMPT_RECIPES.read_text())
-        self.assertIn("## Recipe 1: Low-Context Intake", PROMPT_RECIPES.read_text())
-        self.assertIn("## Recipe 2: General Phenomenon To Hypotheses", PROMPT_RECIPES.read_text())
-        self.assertIn("## Recipe 7: Real Parallel Second Opinions", PROMPT_RECIPES.read_text())
+        self.assertIn("Run the smallest useful version", showcase_text)
+        self.assertNotIn("Prototype the thinnest version", showcase_text)
+        self.assertIn("<svg", visual_strip_text)
+        self.assertIn("compound-ideation", visual_strip_text)
+        self.assertIn("Open the packet and start with H1", visual_strip_text)
+        self.assertIn("## 2. Run The Deterministic Loop", transcript_text)
+        self.assertIn("## The Useful Compression", before_after_text)
+        self.assertIn('"version": 2', cast_text)
+        self.assertIn("## Recipe 0: One Name Only", prompt_recipes_text)
+        self.assertIn("ideate로 이 문제를 먼저 구조화해줘", prompt_recipes_text)
+        self.assertIn("## Recipe 1: Low-Context Intake", prompt_recipes_text)
+        self.assertIn("## Recipe 2: General Phenomenon To Hypotheses", prompt_recipes_text)
+        self.assertIn("## Recipe 7: Real Parallel Second Opinions", prompt_recipes_text)
 
     def test_redteam_bundle_audit_passes(self) -> None:
         result = run_command(["python3", str(REDTEAM_SCRIPT)])

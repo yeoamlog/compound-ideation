@@ -111,7 +111,7 @@ payload = {
     "runtime_root": sys.argv[3],
     "session_name": sys.argv[4],
 }
-meta_path.write_text(json.dumps(payload, indent=2) + "\n")
+meta_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 ' "$SESSION_META_FILE" "$PROJECT_SLUG" "$RUNTIME_ROOT" "$SESSION_NAME"
 
 echo "Created ideation session:"

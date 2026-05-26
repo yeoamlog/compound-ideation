@@ -7,8 +7,8 @@
     "email": "jerrykbayes0814@gmail.com",
     "url": "https://github.com/yeoamlog"
   },
-  "homepage": "https://github.com/yeoamlog/Classick",
-  "repository": "https://github.com/yeoamlog/Classick",
+  "homepage": "https://github.com/yeoamlog/compound-ideation",
+  "repository": "https://github.com/yeoamlog/compound-ideation",
   "license": "MIT",
   "keywords": [
     "codex",
@@ -28,7 +28,7 @@
       "Interactive",
       "Write"
     ],
-    "websiteURL": "https://github.com/yeoamlog/Classick",
+    "websiteURL": "https://github.com/yeoamlog/compound-ideation",
     "defaultPrompt": [
       "Ideate on this problem and first structure it into actors, tensions, and unknowns.",
       "Use compound-ideation to turn this note pile into concrete bullet ideas.",

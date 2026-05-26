@@ -6,6 +6,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from path_helpers import PYTHON, UTF8
+
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 SYNTHESIS_SCRIPT = PLUGIN_ROOT / "skills/compound-synthesis/scripts/render_compound_packet.py"
@@ -15,12 +17,12 @@ TRADEOFF_SCRIPT = PLUGIN_ROOT / "skills/triz-tradeoff-finder/scripts/build_trade
 
 
 def write(path: Path, content: str) -> Path:
-    path.write_text(textwrap.dedent(content).strip() + "\n")
+    path.write_text(textwrap.dedent(content).strip() + "\n", encoding=UTF8)
     return path
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+    return subprocess.run(command, capture_output=True, encoding=UTF8, check=False)
 
 
 class CompoundSynthesisTests(unittest.TestCase):
@@ -38,7 +40,7 @@ class CompoundSynthesisTests(unittest.TestCase):
         applied_techniques: list[str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         command = [
-            "python3",
+            PYTHON,
             str(SYNTHESIS_SCRIPT),
             "--brief",
             str(brief),
@@ -660,9 +662,9 @@ class CompoundSynthesisTests(unittest.TestCase):
                 """,
             )
 
-            cluster_result = run_command(["python3", str(CLUSTER_SCRIPT), str(ideas)])
-            specificity_result = run_command(["python3", str(SPECIFICITY_SCRIPT), str(ideas)])
-            tradeoff_result = run_command(["python3", str(TRADEOFF_SCRIPT), str(raw_tradeoffs)])
+            cluster_result = run_command([PYTHON, str(CLUSTER_SCRIPT), str(ideas)])
+            specificity_result = run_command([PYTHON, str(SPECIFICITY_SCRIPT), str(ideas)])
+            tradeoff_result = run_command([PYTHON, str(TRADEOFF_SCRIPT), str(raw_tradeoffs)])
 
             self.assertEqual(cluster_result.returncode, 0, cluster_result.stderr)
             self.assertIn("- member: I1 ::", cluster_result.stdout)

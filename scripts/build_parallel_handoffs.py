@@ -12,11 +12,11 @@ AGENT_DIR = ROOT_DIR / "agents"
 
 
 def read_json(path: Path) -> dict[str, object]:
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def read_text(path: Path) -> str:
-    return path.read_text()
+    return path.read_text(encoding="utf-8")
 
 
 def summarize(text: str, limit: int = 5) -> list[str]:

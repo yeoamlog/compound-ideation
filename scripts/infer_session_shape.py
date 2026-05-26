@@ -15,7 +15,7 @@ TRADEOFF_PLACEHOLDERS = {
 def read_lines(path: Path | None) -> list[str]:
     if path is None or not path.exists():
         return []
-    return path.read_text().splitlines()
+    return path.read_text(encoding="utf-8").splitlines()
 
 
 def has_meaningful_idea_content(path: Path | None) -> bool:

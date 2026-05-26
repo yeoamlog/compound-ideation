@@ -159,8 +159,8 @@ def write_memory(
     ideas_path: Path,
     tradeoff_path: Path,
 ) -> None:
-    packet_text = packet_path.read_text()
-    brief_text = brief_path.read_text()
+    packet_text = packet_path.read_text(encoding="utf-8")
+    brief_text = brief_path.read_text(encoding="utf-8")
     sections = parse_packet_sections(packet_text)
     decision = parse_key_value_lines(sections.get("Decision Summary", []))
     framed_problem = parse_key_value_lines(sections.get("Framed Problem", []))
@@ -222,8 +222,8 @@ def write_memory(
     }
 
     memory_path.parent.mkdir(parents=True, exist_ok=True)
-    memory_path.write_text("\n".join(summary_lines) + "\n")
-    state_path.write_text(json.dumps(state, indent=2) + "\n")
+    memory_path.write_text("\n".join(summary_lines) + "\n", encoding="utf-8")
+    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> int:

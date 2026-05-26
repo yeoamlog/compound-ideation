@@ -6,6 +6,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from path_helpers import BASH, PYTHON, UTF8, bash_path
+
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 PLANNER_SCRIPT = PLUGIN_ROOT / "scripts" / "plan_parallel_mode.py"
@@ -14,12 +16,12 @@ RUN_LOOP_SCRIPT = PLUGIN_ROOT / "scripts" / "run-loop.sh"
 
 
 def write(path: Path, content: str) -> Path:
-    path.write_text(textwrap.dedent(content).strip() + "\n")
+    path.write_text(textwrap.dedent(content).strip() + "\n", encoding=UTF8)
     return path
 
 
 def run_command(command: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, check=False, cwd=cwd)
+    return subprocess.run(command, capture_output=True, encoding=UTF8, check=False, cwd=cwd)
 
 
 class ParallelModeTests(unittest.TestCase):
@@ -56,7 +58,7 @@ class ParallelModeTests(unittest.TestCase):
 
             result = run_command(
                 [
-                    "python3",
+                    PYTHON,
                     str(PLANNER_SCRIPT),
                     "--brief",
                     str(brief),
@@ -134,7 +136,7 @@ class ParallelModeTests(unittest.TestCase):
 
             result = run_command(
                 [
-                    "python3",
+                    PYTHON,
                     str(PLANNER_SCRIPT),
                     "--brief",
                     str(brief),
@@ -206,16 +208,16 @@ class ParallelModeTests(unittest.TestCase):
 
             result = run_command(
                 [
-                    "bash",
-                    str(RUN_LOOP_SCRIPT),
+                    *BASH,
+                    bash_path(RUN_LOOP_SCRIPT),
                     "--brief",
-                    str(brief),
+                    bash_path(brief),
                     "--ideas",
-                    str(ideas),
+                    bash_path(ideas),
                     "--tradeoff-seeds",
-                    str(tradeoffs),
+                    bash_path(tradeoffs),
                     "--out-dir",
-                    str(out_dir),
+                    bash_path(out_dir),
                     "--budget",
                     "low",
                     "--parallel",
@@ -229,9 +231,12 @@ class ParallelModeTests(unittest.TestCase):
             self.assertTrue((out_dir / "04-parallel-plan.md").exists())
             self.assertTrue((out_dir / "04-parallel-handoffs.md").exists())
             self.assertTrue((out_dir / "04-parallel-notes").exists())
-            self.assertIn("# Parallel Mode Plan", (out_dir / "04-parallel-plan.md").read_text())
-            self.assertIn("# Parallel Agent Handoffs", (out_dir / "04-parallel-handoffs.md").read_text())
-            self.assertIn("spawn only the selected passes", (out_dir / "04-parallel-handoffs.md").read_text())
+            self.assertIn("# Parallel Mode Plan", (out_dir / "04-parallel-plan.md").read_text(encoding=UTF8))
+            self.assertIn("# Parallel Agent Handoffs", (out_dir / "04-parallel-handoffs.md").read_text(encoding=UTF8))
+            self.assertIn(
+                "spawn only the selected passes",
+                (out_dir / "04-parallel-handoffs.md").read_text(encoding=UTF8),
+            )
 
     def test_run_loop_structure_shape_stops_after_structure(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -271,16 +276,16 @@ class ParallelModeTests(unittest.TestCase):
 
             result = run_command(
                 [
-                    "bash",
-                    str(RUN_LOOP_SCRIPT),
+                    *BASH,
+                    bash_path(RUN_LOOP_SCRIPT),
                     "--brief",
-                    str(brief),
+                    bash_path(brief),
                     "--ideas",
-                    str(ideas),
+                    bash_path(ideas),
                     "--tradeoff-seeds",
-                    str(tradeoffs),
+                    bash_path(tradeoffs),
                     "--out-dir",
-                    str(out_dir),
+                    bash_path(out_dir),
                     "--shape",
                     "structure",
                     "--parallel",
@@ -298,7 +303,7 @@ class ParallelModeTests(unittest.TestCase):
             self.assertFalse((out_dir / "20-tradeoffs.md").exists())
             self.assertFalse((out_dir / "30-compound-packet.md").exists())
             self.assertFalse((out_dir / "04-parallel-plan.md").exists())
-            self.assertIn("shape: structure", (out_dir / "04-stage-summary.md").read_text())
+            self.assertIn("shape: structure", (out_dir / "04-stage-summary.md").read_text(encoding=UTF8))
 
     def test_run_loop_explore_shape_stops_before_decide(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -340,16 +345,16 @@ class ParallelModeTests(unittest.TestCase):
 
             result = run_command(
                 [
-                    "bash",
-                    str(RUN_LOOP_SCRIPT),
+                    *BASH,
+                    bash_path(RUN_LOOP_SCRIPT),
                     "--brief",
-                    str(brief),
+                    bash_path(brief),
                     "--ideas",
-                    str(ideas),
+                    bash_path(ideas),
                     "--tradeoff-seeds",
-                    str(tradeoffs),
+                    bash_path(tradeoffs),
                     "--out-dir",
-                    str(out_dir),
+                    bash_path(out_dir),
                     "--shape",
                     "explore",
                     "--parallel",
@@ -369,7 +374,7 @@ class ParallelModeTests(unittest.TestCase):
             self.assertFalse((out_dir / "20-tradeoffs.md").exists())
             self.assertFalse((out_dir / "30-compound-packet.md").exists())
             self.assertFalse((out_dir / "04-parallel-plan.md").exists())
-            self.assertIn("shape: explore", (out_dir / "04-stage-summary.md").read_text())
+            self.assertIn("shape: explore", (out_dir / "04-stage-summary.md").read_text(encoding=UTF8))
 
     def test_shape_rerun_clears_stale_downstream_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -407,16 +412,16 @@ class ParallelModeTests(unittest.TestCase):
 
             decide_result = run_command(
                 [
-                    "bash",
-                    str(RUN_LOOP_SCRIPT),
+                    *BASH,
+                    bash_path(RUN_LOOP_SCRIPT),
                     "--brief",
-                    str(brief),
+                    bash_path(brief),
                     "--ideas",
-                    str(ideas),
+                    bash_path(ideas),
                     "--tradeoff-seeds",
-                    str(tradeoffs),
+                    bash_path(tradeoffs),
                     "--out-dir",
-                    str(out_dir),
+                    bash_path(out_dir),
                     "--shape",
                     "decide",
                 ]
@@ -427,16 +432,16 @@ class ParallelModeTests(unittest.TestCase):
 
             explore_result = run_command(
                 [
-                    "bash",
-                    str(RUN_LOOP_SCRIPT),
+                    *BASH,
+                    bash_path(RUN_LOOP_SCRIPT),
                     "--brief",
-                    str(brief),
+                    bash_path(brief),
                     "--ideas",
-                    str(ideas),
+                    bash_path(ideas),
                     "--tradeoff-seeds",
-                    str(tradeoffs),
+                    bash_path(tradeoffs),
                     "--out-dir",
-                    str(out_dir),
+                    bash_path(out_dir),
                     "--shape",
                     "explore",
                 ]
@@ -470,7 +475,7 @@ class ParallelModeTests(unittest.TestCase):
                 """,
             )
 
-            result = run_command(["python3", str(MERGE_SCRIPT), "--notes-dir", str(notes_dir)])
+            result = run_command([PYTHON, str(MERGE_SCRIPT), "--notes-dir", str(notes_dir)])
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("# Parallel Merge View", result.stdout)
             self.assertIn("## Pressure Merge", result.stdout)

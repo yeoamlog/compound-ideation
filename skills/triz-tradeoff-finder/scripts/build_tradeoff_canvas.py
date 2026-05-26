@@ -29,7 +29,7 @@ def main() -> None:
 
     rows = []
     next_id = 1
-    for raw_line in Path(args.path).read_text().splitlines():
+    for raw_line in Path(args.path).read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line.startswith("- "):
             continue

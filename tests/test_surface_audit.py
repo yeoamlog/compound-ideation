@@ -5,18 +5,20 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from path_helpers import PYTHON
+
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 AUDIT_SCRIPT = PLUGIN_ROOT / "scripts" / "audit_surface.py"
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+    return subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
 
 
 class SurfaceAuditTests(unittest.TestCase):
     def test_surface_audit_classifies_expected_docs(self) -> None:
-        result = run_command(["python3", str(AUDIT_SCRIPT), "--json", "--fail-on-uncategorized"])
+        result = run_command([PYTHON, str(AUDIT_SCRIPT), "--json", "--fail-on-uncategorized"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         report = json.loads(result.stdout)

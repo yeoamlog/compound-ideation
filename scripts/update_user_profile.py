@@ -25,7 +25,7 @@ def load_json(path: Path) -> dict:
     if not path.exists():
         return {}
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return {}
 
@@ -93,7 +93,7 @@ def write_profile_markdown(path: Path, state: dict) -> None:
         ]
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -172,7 +172,7 @@ def main() -> int:
     for json_path, md_path in targets:
         try:
             json_path.parent.mkdir(parents=True, exist_ok=True)
-            json_path.write_text(json.dumps(state, indent=2) + "\n")
+            json_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
             write_profile_markdown(md_path, state)
             profile_md_path = md_path
             break

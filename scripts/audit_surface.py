@@ -31,6 +31,9 @@ ACTIVE_TEMPLATES = {
 }
 
 
+IGNORED_PARTS = {".git", ".pytest_cache", "__pycache__", ".compound-ideation"}
+
+
 def classify(rel_path: Path) -> str:
     posix = rel_path.as_posix()
 
@@ -54,7 +57,11 @@ def classify(rel_path: Path) -> str:
 
 
 def build_report() -> dict[str, object]:
-    files = sorted(path.relative_to(PLUGIN_ROOT) for path in PLUGIN_ROOT.rglob("*.md"))
+    files = sorted(
+        path.relative_to(PLUGIN_ROOT)
+        for path in PLUGIN_ROOT.rglob("*.md")
+        if not any(part in IGNORED_PARTS for part in path.relative_to(PLUGIN_ROOT).parts)
+    )
     categories: dict[str, list[str]] = {}
     for rel_path in files:
         category = classify(rel_path)
